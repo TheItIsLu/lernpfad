@@ -1,0 +1,12 @@
+{
+  "name": "lernpfad",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline-Lern-App (PWA) für eigene Lernpakete – ohne Build-Schritt.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "test:e2e": "node tests/e2e.mjs",
+    "serve": "python3 -m http.server 8080"
+  }
+}
