@@ -74,7 +74,7 @@ export async function renderPath(root, app, pid) {
       );
       const wrap = h(
         'div.node-wrap',
-        { style: { '--x': String(offset) } },
+        { style: { '--x': String(offset) }, dataset: { lesson: lesson.id } },
         st.current ? h('span.node-bubble', cp ? 'Checkpoint' : 'Start') : null,
         node,
         st.state === 'done' ? stars(st.stars, 3, 'node-stars') : null,
@@ -88,6 +88,13 @@ export async function renderPath(root, app, pid) {
 
   const screen = h('div.screen.path-screen', top, path);
   root.replaceChildren(screen);
+
+  // 3D-Gans (nur mit eingeschalteter Erklär-Gans): steht an der aktuellen Lektion, läuft nach Fortschritt weiter
+  if (store.settings.goose) {
+    const order = flattenLessons(pkg).map((x) => x.lesson.id);
+    const target = order.find((id) => states.get(id).current) || order[order.length - 1];
+    import('../gans3d.js').then((m) => m.attachGooseWalker(path, pkg.id, order, target)).catch((e) => console.warn('Gans:', e));
+  }
   if (currentNode && !app.restoringScroll) {
     requestAnimationFrame(() => {
       const r = currentNode.getBoundingClientRect();

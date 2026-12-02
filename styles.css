@@ -786,6 +786,12 @@ dialog.dlg.sheet[open] { animation: sheet-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1
 :root[data-gans='on'] .gans-img { display: block; animation: gans-hop 0.5s ease-out; }
 @keyframes gans-hop { 0% { transform: translateY(8px) scale(0.9); opacity: 0; } 60% { transform: translateY(-4px); opacity: 1; } 100% { transform: none; } }
 
+/* 3D-Gans auf dem Pfad */
+.path { position: relative; }
+.gans-walker { position: absolute; left: 0; top: 0; width: 96px; height: 112px; pointer-events: none; z-index: 3; }
+.gans-walker-2d { width: 52px; height: 61px; background: url(icons/gans.svg) no-repeat center bottom / contain; }
+:root:not([data-gans='on']) .gans-walker { display: none; }
+
 /* Gans-Abschnitte in Zusammenfassungen ( > [!gans] … ): nur sichtbar, wenn die Gans eingeschaltet ist */
 .gans-block { display: none; }
 :root[data-gans='on'] .gans-block { display: flex; align-items: flex-end; gap: 10px; margin: 1.3em 0; }

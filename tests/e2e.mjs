@@ -430,6 +430,8 @@ try {
   await pb.click('.pkg-main');
   await pb.locator('.path .node').first().waitFor();
   assert.equal(await pb.locator('.node.is-locked').count(), 0, 'alle freigeschaltet');
+  await pb.locator('.path .gans-walker').waitFor();
+  step('Gans eingeschaltet: Gans steht auf dem Lernpfad');
   await pb.click('.node-wrap:has-text("Die Exponentialfunktion") .node');
   await pb.locator('.prose .katex').first().waitFor();
   assert.equal(await pb.locator('.gans-block').first().isVisible(), true, 'Gans eingeschaltet → Gans-Abschnitt sichtbar');

@@ -225,6 +225,13 @@ Eine Quelle kann Foto, Text oder beides haben.
 
 Ist sie aus, sind die Gans-Abschnitte ausgeblendet; die Zusammenfassung ist trotzdem vollständig. Die Gans ist eine eigene Zeichnung (`icons/gans.svg`).
 
+Auf dem Lernpfad steht bei eingeschalteter Gans außerdem eine **3D-Gans** (three.js, `js/gans3d.js`, aus einfachen Formen gebaut) neben der aktuellen Lektion:
+- Nach einer abgeschlossenen Lektion watschelt sie zur nächsten.
+- Im Stand schaut sie sich um oder pickt.
+- three.js wird nur geladen, wenn die Gans eingeschaltet ist.
+- Ohne WebGL steht dort die 2D-Gans.
+- Bei „Bewegung reduzieren“ springt sie ohne Laufanimation an ihren Platz.
+
 ## Logik im Detail
 
 ### Freischaltung
@@ -396,5 +403,6 @@ Die Felder im Einzelnen:
 | [markdown-it](https://github.com/markdown-it/markdown-it) | 14.1.0 | MIT |
 | [KaTeX](https://katex.org) | 0.16.22 | MIT; nur die woff2-Schriften sind enthalten, die CSS ist entsprechend gekürzt |
 | [DOMPurify](https://github.com/cure53/DOMPurify) | 3.2.6 | Apache-2.0 oder MPL-2.0 |
+| [three.js](https://threejs.org) | 0.170.0 | MIT (nur für die 3D-Gans) |
 
 Die Lizenztexte liegen in `vendor/LICENSE.*`.
