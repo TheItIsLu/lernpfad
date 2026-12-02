@@ -150,3 +150,32 @@ test('Lernstand: gültig, und kaputte Lernstände werden streng abgelehnt', () =
   v2.formatVersion = 9;
   has(lines(validateStand(v2).errors), /^formatVersion: Version 9 wird nicht unterstützt/);
 });
+
+test('Quellen: gültig im Beispiel, Fehler werden mit Pfad gemeldet', () => {
+  const ok = example();
+  assert.ok(Object.keys(ok.sources).length >= 3);
+  assert.deepEqual(lines(validatePackage(ok).errors), []);
+  const cases = [
+    [(p) => (p.units[0].lessons[0].summary += '\n\n[Heft](quelle:gibt-es-nicht)'), /^units\[0\]\.lessons\[0\]\.summary: Quelle „gibt-es-nicht“ existiert nicht/],
+    [(p) => (p.sources['buch-s42-arten'].image = 'fehlt'), /^sources\.buch-s42-arten\.image: Asset „fehlt“ existiert nicht/],
+    [(p) => (p.sources['buch-s42-arten'].marks[0].x = 120), /^sources\.buch-s42-arten\.marks\[0\]\.x: muss eine Prozentzahl von 0 bis 100 sein/],
+    [(p) => (p.sources['buch-s42-arten'].marks[1] = { x: 50, y: 50, w: 60, h: 10 }), /^sources\.buch-s42-arten\.marks\[1\]: Bereich ragt über das Bild hinaus/],
+    [(p) => delete p.sources['buch-s42-arten'].marks[0].h, /^sources\.buch-s42-arten\.marks\[0\]\.h: Pflichtfeld fehlt/],
+    [(p) => (p.sources['lernzettel-wachstum'].marks = [{ x: 1, y: 1, w: 1, h: 1 }]), /^sources\.lernzettel-wachstum\.marks: Markierungen brauchen ein Bild/],
+    [(p) => delete p.sources['lernzettel-wachstum'].title, /^sources\.lernzettel-wachstum\.title: Pflichtfeld fehlt/],
+    [(p) => (p.sources = []), /^sources: muss ein Objekt/],
+  ];
+  for (const [mutate, re] of cases) {
+    const p = example();
+    mutate(p);
+    has(errs(p), re);
+  }
+  const w = example();
+  w.sources['lernzettel-wachstum'].kind = 'tafel';
+  w.sources.extra = { title: 'Nur ein Titel' };
+  const r = validatePackage(w);
+  assert.deepEqual(r.errors, []);
+  has(lines(r.warnings), /^sources\.lernzettel-wachstum\.kind: unbekannte Art "tafel"/);
+  has(lines(r.warnings), /^sources\.extra: hat weder "text" noch "image"/);
+  has(lines(r.warnings), /^sources\.extra: wird nirgends verwendet/);
+});

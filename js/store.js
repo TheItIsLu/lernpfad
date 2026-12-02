@@ -7,7 +7,7 @@ import { computeStreak, unionDays } from './progress.js';
 export const DEFAULT_ACCENT = '#5B5BD6'; // Indigo
 
 export const store = {
-  settings: { theme: 'system', unlockAll: false },
+  settings: { theme: 'system', unlockAll: false, goose: false },
   activeDays: [],
   session: null, // laufende Aufgaben-Runde
   result: null, // letztes Ergebnis (für den Ergebnis-Bildschirm)
@@ -24,6 +24,11 @@ export async function saveSettings(patch) {
   try {
     localStorage.setItem('lernpfad-theme', store.settings.theme);
   } catch {}
+}
+
+/** Erklär-Gans an/aus – rein über CSS, kein Neu-Rendern nötig */
+export function applyGoose() {
+  document.documentElement.dataset.gans = store.settings.goose ? 'on' : 'off';
 }
 
 export async function markActiveToday() {

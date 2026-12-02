@@ -27,7 +27,7 @@ export function createSession({ mode, pkg, lesson, refs, retryWrong }) {
 }
 
 export function renderSession(root, s, hooks) {
-  const md = (src, opts = {}) => renderMarkdown(src, { assets: s.pkg.assets, ...opts });
+  const md = (src, opts = {}) => renderMarkdown(src, { pkg: s.pkg, ...opts });
   let current = null; // { item, mod, checked }
   let keyListener = null;
 
@@ -109,7 +109,7 @@ export function renderSession(root, s, hooks) {
     if (meta.childNodes.length) content.append(meta);
     if (task.prompt) content.append(h('div.prompt.md', { html: md(task.prompt) }));
     if (task.hint) {
-      const hintBox = h('div.hint-box.md', { hidden: true, html: md(task.hint) });
+      const hintBox = h('div.hint-box.gans-say', { hidden: true }, h('span.gans-img', { 'aria-hidden': 'true' }), h('div.gans-bubble.md', { html: md(task.hint) }));
       const hintBtn = h('button.btn.ghost.small.hint-btn', { type: 'button', onclick: () => {
         hintBox.hidden = !hintBox.hidden;
         hintBtn.setAttribute('aria-expanded', String(!hintBox.hidden));
@@ -179,7 +179,7 @@ export function renderSession(root, s, hooks) {
       const sol = mod.solutionHtml();
       if (sol) scroll.append(h('div.feedback-label', 'Richtige Lösung:'), h('div.feedback-solution.md', { html: sol }));
     }
-    if (task.explanation) scroll.append(h('div.feedback-expl.md', { html: md(task.explanation) }));
+    if (task.explanation) scroll.append(h('div.feedback-expl.gans-say', h('span.gans-img', { 'aria-hidden': 'true' }), h('div.gans-bubble.md', { html: md(task.explanation) })));
     if (willRetry) scroll.append(h('p.feedback-note', icon('repeat'), 'Diese Aufgabe kommt am Ende noch einmal.'));
     if (scroll.childNodes.length) content.append(scroll);
     const cont = h('button.btn.block.continue-btn', { type: 'button', class: ok ? 'ok' : 'bad', onclick: () => next() }, 'Weiter');

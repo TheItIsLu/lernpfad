@@ -181,6 +181,11 @@ function assetInfo(assets, id) {
   return info;
 }
 
+/** URL + Alt-Text eines Assets (für Quellen-Ansicht) */
+export function assetUrl(pkg, id) {
+  return assetInfo(pkg?.assets, id);
+}
+
 /** Prüft ein SVG für den Import: Warnungen, falls es nicht wohlgeformt ist oder nach der Bereinigung leer bleibt */
 export function svgWarnings(data) {
   const out = [];
@@ -225,7 +230,78 @@ md.renderer.rules.html_inline = () => '';
 md.renderer.rules.html_block = () => '';
 md.renderer.rules.table_open = () => '<div class="table-wrap"><table>\n';
 md.renderer.rules.table_close = () => '</table></div>\n';
-md.renderer.rules.blockquote_open = () => '<blockquote class="merke">\n';
+// ---------------------------------------------------------------- ==Markierung==
+
+function markInline(state, silent) {
+  const src = state.src;
+  const start = state.pos;
+  if (src.charCodeAt(start) !== 0x3d || src.charCodeAt(start + 1) !== 0x3d) return false;
+  const end = src.indexOf('==', start + 2);
+  if (end < 0 || end + 2 > state.posMax) return false;
+  const inner = src.slice(start + 2, end);
+  if (!inner.trim() || /^\s|\s$/.test(inner)) return false;
+  if (!silent) {
+    const oldMax = state.posMax;
+    state.push('mark_open', 'mark', 1);
+    state.pos = start + 2;
+    state.posMax = end;
+    state.md.inline.tokenize(state);
+    state.posMax = oldMax;
+    state.push('mark_close', 'mark', -1);
+  }
+  state.pos = end + 2;
+  return true;
+}
+md.inline.ruler.before('emphasis', 'mark', markInline);
+
+// ---------------------------------------------------------------- Erklär-Gans: > [!gans] …
+
+const GANS = /^\[!gans\][ \t]*\n?/i;
+md.core.ruler.after('block', 'gans', (state) => {
+  const t = state.tokens;
+  for (let i = 0; i < t.length; i++) {
+    if (t[i].type !== 'blockquote_open' || t[i + 1]?.type !== 'paragraph_open' || t[i + 2]?.type !== 'inline') continue;
+    if (!GANS.test(t[i + 2].content)) continue;
+    t[i + 2].content = t[i + 2].content.replace(GANS, '');
+    t[i].meta = { gans: true };
+    for (let j = i + 1; j < t.length; j++) {
+      if (t[j].type === 'blockquote_close' && t[j].level === t[i].level) {
+        t[j].meta = { gans: true };
+        break;
+      }
+    }
+  }
+});
+md.renderer.rules.blockquote_open = (tokens, i) =>
+  tokens[i].meta?.gans
+    ? '<div class="gans-block"><span class="gans-img" aria-hidden="true"></span><div class="gans-bubble md">\n'
+    : '<blockquote class="merke">\n';
+md.renderer.rules.blockquote_close = (tokens, i) => (tokens[i].meta?.gans ? '</div></div>\n' : '</blockquote>\n');
+
+// ---------------------------------------------------------------- Quellen: [Buch S. 42](quelle:buch-s42)
+
+export const SOURCE_ICONS = { buch: '📖', arbeitsheft: '📒', lernzettel: '📝', mitschrift: '✍️', tafelbild: '🧑‍🏫', folie: '🖥️', sonstiges: '📄' };
+const pkgRegistry = new Map(); // Paket-ID → Paket (für Klicks auf Quellen-Chips)
+export const registeredPackage = (id) => pkgRegistry.get(id);
+
+const defaultLinkOpen = md.renderer.rules.link_open || ((tokens, i, o, env, self) => self.renderToken(tokens, i, o));
+const defaultLinkClose = md.renderer.rules.link_close || ((tokens, i, o, env, self) => self.renderToken(tokens, i, o));
+md.renderer.rules.link_open = (tokens, i, o, env, self) => {
+  const href = tokens[i].attrGet('href') || '';
+  const m = /^quelle:(.+)$/i.exec(href);
+  if (!m) return defaultLinkOpen(tokens, i, o, env, self);
+  for (let j = i + 1; j < tokens.length; j++) {
+    if (tokens[j].type === 'link_close' && tokens[j].level === tokens[i].level) {
+      tokens[j].meta = { src: true };
+      break;
+    }
+  }
+  const id = decodeURIComponent(m[1]);
+  const source = env?.sources?.[id];
+  if (!source) return '<span class="src-chip missing" title="Quelle fehlt im Paket">📄 ';
+  return `<span class="src-chip" role="button" tabindex="0" data-source="${escapeHtml(id)}" data-pkg="${escapeHtml(env.pkgId || '')}"><span class="src-ico" aria-hidden="true">${SOURCE_ICONS[source.kind] || '📄'}</span>`;
+};
+md.renderer.rules.link_close = (tokens, i, o, env, self) => (tokens[i].meta?.src ? '</span>' : defaultLinkClose(tokens, i, o, env, self));
 
 // ---------------------------------------------------------------- DOMPurify
 
@@ -259,10 +335,11 @@ const PURIFY_MD = { ADD_ATTR: ['target'], FORBID_TAGS: ['style', 'form', 'input'
 
 /**
  * Markdown → bereinigtes HTML.
- * opts: { assets, inline, gaps (Platzhalter [[n]] in Lücken-Spans umwandeln), env }
+ * opts: { pkg (für Assets + Quellen), assets, inline, gaps (Platzhalter [[n]] in Lücken-Spans umwandeln), env }
  */
-export function renderMarkdown(src, { assets, inline = false, gaps = false, env = {} } = {}) {
-  const e = { assets, ...env };
+export function renderMarkdown(src, { pkg, assets, inline = false, gaps = false, env = {} } = {}) {
+  if (pkg?.id) pkgRegistry.set(pkg.id, pkg);
+  const e = { assets: assets || pkg?.assets, sources: pkg?.sources, pkgId: pkg?.id, ...env };
   let html = inline ? md.renderInline(String(src ?? ''), e) : md.render(String(src ?? ''), e);
   if (gaps) html = html.replace(/\[\[(\d+)\]\]/g, '<span class="gap-slot" data-gap="$1"></span>');
   return withMode('md', () => DOMPurify.sanitize(html, PURIFY_MD));

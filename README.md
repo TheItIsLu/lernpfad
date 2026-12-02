@@ -8,6 +8,8 @@ Zusammenfassungen, interaktiven Aufgaben, Checkpoints, Wiederholung (Leitner-Sys
 - Reines HTML/CSS/JavaScript (ES-Module), **kein Framework, kein Build-Schritt**
 - PWA: installierbar, läuft vollständig offline, Daten in IndexedDB
 - Lernstand per Datei zwischen Handy und Tablet übertragen (wird zusammengeführt, nie überschrieben)
+- **Quellen:** Verweise auf Buch, Arbeitsheft oder Lernzettel – mit markiertem Originaltext und Seitenfoto
+- **Erklär-Gans:** optional erklärt eine Gans in Sprechblasen die Themen in einfachen Worten
 
 ---
 
@@ -34,8 +36,8 @@ js/
   importer.js           Import/Export-Abläufe
   transfer.js           Teilen (Web Share API / Capacitor) und Download
   ui.js                 DOM-Helfer, Dialoge, Toasts, Zurück-Taste, Bild-Zoom
-  store.js              App-Zustand, Akzentfarbe
-  screens/              Bibliothek, Pfad, Lektion, Ergebnis, Einstellungen, Zusammenfassung
+  store.js              App-Zustand, Akzentfarbe, Erklär-Gans an/aus
+  screens/              Bibliothek, Pfad, Lektion, Ergebnis, Einstellungen, Zusammenfassung, Quellen
   tasks/                ein Modul pro Aufgabentyp (single, multi, truefalse, cloze, input, order, match, flashcard)
 tests/                  Unit-Tests (Node) und End-to-End-Test (Playwright)
 tools/make_beispiel.py  erzeugt beispiel.lernpfad.json neu
@@ -195,7 +197,7 @@ und neu bauen. Das App-Icon der APK stellst du in Android Studio über *Image As
 | **Lernpfad** | Knoten antippen. Der aktuelle Knoten pulsiert, erledigte zeigen 1–3 Sterne, Checkpoints sind größer. Oben stehen „Wiederholen (n fällig)“ und „Schnelltest“ (15 zufällige Aufgaben aus allen freigeschalteten Lektionen). |
 | **Lektion** | Erst die Zusammenfassung, dann „Das Wichtigste“, dann „Aufgaben starten“. |
 | **Aufgaben** | Oben: „X“ zum Abbrechen und das 📖-Symbol für die Zusammenfassung. Unten: „Prüfen“, danach die Feedback-Leiste mit Lösung, Erklärung, 🏳 „Fehler melden“ und „Weiter“. Am PC gehen auch die Tasten Enter, A–F, 1–6, W/F sowie G/N. |
-| **Einstellungen** | Design (Hell/Dunkel/System), alle Lektionen freischalten, alles sichern, App-Version. |
+| **Einstellungen** | Design (Hell/Dunkel/System), Erklär-Gans, alle Lektionen freischalten, alles sichern, App-Version. |
 
 **Fehler melden:** Das Fahnen-Symbol in der Feedback-Leiste öffnet ein Textfeld für deine Anmerkung.
 Danach kopiert die App diese Angaben in die Zwischenablage, damit du sie zur Korrektur weitergeben
@@ -207,6 +209,21 @@ kannst:
 - deine Anmerkung
 
 ---
+
+## Quellen und Erklär-Gans
+
+**Quellen:** Steht in einer Zusammenfassung ein Chip wie 📖 *Buch S. 42*, öffnet Antippen die Quelle:
+- das Seitenfoto mit eingerahmten Bereichen (antippen zum Vergrößern und Zoomen),
+- darunter den Originaltext mit `==markierten==` Stellen.
+
+Eine Quelle kann Foto, Text oder beides haben.
+
+**Erklär-Gans:** In den Einstellungen einschalten (Standard: aus). Dann zeigt eine Gans:
+- die eigens dafür geschriebenen Abschnitte der Zusammenfassung (`> [!gans] …`),
+- Hinweise,
+- die Erklärung nach dem Prüfen.
+
+Ist sie aus, sind die Gans-Abschnitte ausgeblendet; die Zusammenfassung ist trotzdem vollständig. Die Gans ist eine eigene Zeichnung (`icons/gans.svg`).
 
 ## Logik im Detail
 
@@ -301,11 +318,44 @@ die Flamme ist dann blasser.
 ### Lernpaket (`"format": "lernpfad"`, `formatVersion` 1)
 
 Wie in der Spezifikation beschrieben. `beispiel.lernpfad.json` zeigt alle Aufgabentypen, Formeln, eine
-SVG-Grafik, ein PNG, Merke-Boxen, eine Tabelle, einen Codeblock und zwei Checkpoints. Neu erzeugen mit:
+SVG-Grafik, ein PNG, Merke-Boxen, eine Tabelle, einen Codeblock, zwei Checkpoints, Quellen mit einer
+(erfundenen) Schulbuchseite sowie Gans-Abschnitte. Neu erzeugen mit:
 
 ```bash
 python3 tools/make_beispiel.py
 ```
+
+#### Erweiterungen: Quellen, Markierung, Erklär-Gans
+
+Diese Felder sind optional und abwärtskompatibel; `formatVersion` bleibt 1.
+
+```json
+"sources": {
+  "buch-s42-arten": {
+    "title": "Mathematik 10, S. 42",
+    "kind": "buch",
+    "text": "… spricht man von ==linearem Wachstum==. …",
+    "image": "buch-s42",
+    "marks": [{ "x": 6.3, "y": 13.7, "w": 87.4, "h": 12.9 }]
+  }
+}
+```
+
+- **`title`:** Pflicht.
+- **`kind`:** eines von `buch`, `arbeitsheft`, `lernzettel`, `mitschrift`, `tafelbild`, `folie`, `sonstiges`. Bestimmt das Symbol.
+- **`text`:** Markdown-Auszug aus dem Original; `==…==` markiert Stellen.
+- **`image`:** Asset-ID des Seitenfotos.
+- **`marks`:** Rechtecke in Prozent der Bildgröße (`x`, `y` = linke obere Ecke). Nur zusammen mit `image`.
+- **Verweis im Text:** `[Buch S. 42](quelle:buch-s42-arten)`. Erlaubt in allen Markdown-Feldern.
+- **Gans-Abschnitt in `summary`:** ein Zitat, das mit `[!gans]` beginnt:
+  ```
+  > [!gans]
+  > Stell dir vor, …
+  ```
+
+Der Validator prüft:
+- ob verwiesene Quellen und Bilder existieren,
+- ob die Rahmen innerhalb des Bildes liegen.
 
 ### Lernstand (`"format": "lernpfad-stand"`, `formatVersion` 1)
 

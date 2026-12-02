@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 140">
+  <g stroke="#2b2c35" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Füße -->
+    <path d="M52 118 L50 133 M68 118 L70 133" fill="none" stroke="#e8840c"/>
+    <path d="M41 134 L50 129 L58 134 Z M62 134 L70 129 L79 134 Z" fill="#f59f00"/>
+    <!-- Körper -->
+    <path d="M16 78 Q8 70 18 70 L32 76 C46 66 74 66 90 78 C104 90 102 112 84 120 C66 128 38 126 26 114 C17 105 15 92 16 78 Z" fill="#ffffff"/>
+    <!-- Flügel -->
+    <path d="M34 90 C46 78 70 80 80 94 C72 108 50 110 34 98 Z" fill="#e9ebf2"/>
+    <path d="M46 96 C54 94 62 95 70 98" fill="none" stroke-width="2"/>
+    <!-- Hals + Kopf -->
+    <path d="M76 82 C74 62 72 44 78 32 C82 22 98 18 104 30 C108 40 98 52 96 66 C95 74 96 80 94 86 Z" fill="#ffffff"/>
+    <!-- Schnabel -->
+    <path d="M103 27 C110 27 117 30 119 34 C116 38 109 39 103 38 Z" fill="#f59f00"/>
+    <path d="M104 34 L117 34" fill="none" stroke-width="2"/>
+    <!-- Schal -->
+    <path d="M77 66 C84 71 93 71 98 66 L98 74 C92 79 84 79 77 74 Z" fill="#4c6ef5"/>
+    <path d="M82 76 L78 90 L86 88 L88 77" fill="#4c6ef5"/>
+  </g>
+  <!-- Auge + Wange -->
+  <circle cx="95" cy="28" r="3.6" fill="#2b2c35"/>
+  <circle cx="96.3" cy="26.7" r="1.2" fill="#fff"/>
+  <ellipse cx="92" cy="37" rx="4" ry="2.4" fill="#ffb3b3" opacity=".7"/>
+</svg>

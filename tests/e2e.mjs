@@ -276,6 +276,31 @@ try {
   assert.equal(await pa.locator('.prose').count(), 1, 'Zurück schließt nur die Vollbild-Ansicht');
   step('Zusammenfassung: Formeln, SVG (helle Karte, Vollbild), Merke-Box, Tabelle, Code, Das Wichtigste');
 
+  // Quellen: Chip → Blatt mit Seitenfoto + markierten Bereichen + Auszug; Zoom; Zurück-Taste
+  assert.equal(await pa.locator('.prose .src-chip').count(), 3);
+  assert.equal(await pa.locator('.gans-block').first().isVisible(), false, 'Gans standardmäßig aus');
+  await pa.locator('.prose .src-chip', { hasText: 'Buch S. 42' }).click();
+  await pa.locator('.source-sheet').waitFor();
+  assert.equal(await pa.locator('.source-sheet .mark-box').count(), 2);
+  assert.match(await pa.locator('.source-sheet .source-text').innerText(), /linearem Wachstum/);
+  assert.equal(await pa.locator('.source-sheet .source-text mark').count(), 2);
+  await pa.click('.source-figure');
+  await pa.locator('.zoom .mark-box').first().waitFor();
+  await pa.goBack();
+  await pa.waitForTimeout(150);
+  assert.equal(await pa.locator('.zoom').count(), 0);
+  assert.equal(await pa.locator('.source-sheet').count(), 1);
+  await pa.goBack();
+  await pa.waitForTimeout(150);
+  assert.equal(await pa.locator('.source-sheet').count(), 0);
+  assert.equal(await pa.locator('.prose').count(), 1);
+  await pa.locator('.prose .src-chip', { hasText: 'Lernzettel' }).click();
+  await pa.locator('.source-sheet .source-text mark').first().waitFor();
+  assert.equal(await pa.locator('.source-sheet .mark-box').count(), 0, 'Lernzettel: nur Text');
+  await pa.click('.source-sheet .sheet-head button[aria-label="Schließen"]');
+  await pa.waitForTimeout(150);
+  step('Quellen: Chips öffnen Seitenfoto mit 2 markierten Bereichen + markierten Auszug, Zoom, Zurück-Taste');
+
   // Lektion 1 spielen: lin-2 absichtlich falsch
   await pa.click('.sticky-cta button');
   await pa.locator('.session').waitFor();
@@ -394,10 +419,12 @@ try {
   await pb.locator('.pkg-card').waitFor();
   // Einstellungen: alles freischalten, dunkles Design
   await pb.click('button[aria-label="Einstellungen"]');
-  await pb.click('.switch-row');
+  await pb.click('label[for=unlock-all]');
   await pb.click('.segmented button:has-text("Dunkel")');
   await pb.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
-  assert.equal(await pb.locator('.switch-row input').isChecked(), true);
+  await pb.click('label[for=goose]');
+  await pb.waitForFunction(() => document.documentElement.dataset.gans === 'on');
+  assert.equal(await pb.locator('#unlock-all').isChecked(), true);
   await shot(pb, '06-einstellungen-dunkel');
   await pb.goBack();
   await pb.click('.pkg-main');
@@ -405,6 +432,8 @@ try {
   assert.equal(await pb.locator('.node.is-locked').count(), 0, 'alle freigeschaltet');
   await pb.click('.node-wrap:has-text("Die Exponentialfunktion") .node');
   await pb.locator('.prose .katex').first().waitFor();
+  assert.equal(await pb.locator('.gans-block').first().isVisible(), true, 'Gans eingeschaltet → Gans-Abschnitt sichtbar');
+  assert.match(await pb.locator('.gans-block .gans-bubble').first().innerText(), /danach/);
   await shot(pb, '07-zusammenfassung-dunkel');
   await pb.click('.sticky-cta button');
   await playSession(pb);

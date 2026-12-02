@@ -13,7 +13,8 @@ const ASSET_ID = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/;
 
-const ROOT_KEYS = ['format', 'formatVersion', 'id', 'version', 'title', 'subject', 'description', 'icon', 'color', 'assets', 'units'];
+const ROOT_KEYS = ['format', 'formatVersion', 'id', 'version', 'title', 'subject', 'description', 'icon', 'color', 'assets', 'sources', 'units'];
+export const SOURCE_KINDS = ['buch', 'arbeitsheft', 'lernzettel', 'mitschrift', 'tafelbild', 'folie', 'sonstiges'];
 const UNIT_KEYS = ['id', 'title', 'lessons'];
 const LESSON_KEYS = ['id', 'kind', 'title', 'summary', 'keyPoints', 'tasks', 'passPercent'];
 const TASK_BASE_KEYS = ['id', 'type', 'prompt', 'explanation', 'hint'];
@@ -145,6 +146,7 @@ function checkId(r, v, path, seen, label) {
 // ---------------------------------------------------------------- Markdown
 
 const ASSET_REF = /\(\s*<?asset:([^)\s>"']*)/g;
+const SOURCE_REF = /\]\(\s*<?quelle:([^)\s>"']*)/gi;
 const EXT_IMG = /!\[[^\]]*\]\(\s*<?(?:https?:|data:|\/\/|file:)/i;
 const RAW_HTML = /<\/?(?:b|i|u|s|br|div|span|p|sup|sub|img|a|strong|em|table|thead|tbody|tr|td|th|ul|ol|li|h[1-6]|small|code|pre|font|center|hr|script|style|iframe|svg|math|details|summary|mark|kbd)\b[^>]*>/i;
 
@@ -159,6 +161,15 @@ function checkMarkdown(r, ctx, text, path) {
       const known = [...ctx.assetIds];
       r.err(path, `Asset ${quote(id)} existiert nicht${known.length ? ` (vorhanden: ${known.join(', ')})` : ' (das Paket hat keine Assets)'}`);
     } else ctx.usedAssets.add(id);
+  }
+  SOURCE_REF.lastIndex = 0;
+  while ((m = SOURCE_REF.exec(text))) {
+    const id = m[1];
+    if (!id) r.err(path, 'Quellenverweis „quelle:“ ohne Quellen-ID');
+    else if (!ctx.sourceIds.has(id)) {
+      const known = [...ctx.sourceIds];
+      r.err(path, `Quelle ${quote(id)} existiert nicht${known.length ? ` (vorhanden: ${known.join(', ')})` : ' (das Paket hat keine sources)'}`);
+    } else ctx.usedSources.add(id);
   }
   if (EXT_IMG.test(text)) r.warn(path, 'Externe Bilder werden nicht geladen – bitte als Asset einbinden');
   if (RAW_HTML.test(text)) r.warn(path, 'Enthält rohes HTML – die App entfernt es');
@@ -475,10 +486,11 @@ export function validatePackage(pkg, opts = {}, r = new Report(), base = '') {
     r.err(P('color'), `muss eine Hex-Farbe #RRGGBB sein, ist ${JSON.stringify(pkg.color)}`);
   }
 
-  const ctx = { opts, assetIds: new Set(), usedAssets: new Set(), lessonIds: new Map(), taskIds: new Map(), unitIds: new Map() };
+  const ctx = { opts, assetIds: new Set(), usedAssets: new Set(), sourceIds: new Set(), usedSources: new Set(), lessonIds: new Map(), taskIds: new Map(), unitIds: new Map() };
   // Pfade in Asset-Fehlern relativ zur Basis
   const ar = base ? prefixed(r, base) : r;
   checkAssets(ar, ctx, pkg.assets);
+  checkSources(r, ctx, pkg, P);
 
   const units = reqArray(r, pkg, 'units', base, 1, null, ['Einheit', 'Einheiten']);
   if (units) {
@@ -532,7 +544,61 @@ export function validatePackage(pkg, opts = {}, r = new Report(), base = '') {
   for (const id of ctx.assetIds) {
     if (!ctx.usedAssets.has(id)) r.warn(P(`assets.${id}`), 'wird nirgends verwendet');
   }
+  for (const id of ctx.sourceIds) {
+    if (!ctx.usedSources.has(id)) r.warn(P(`sources.${id}`), 'wird nirgends verwendet (Verweis: [Titel](quelle:' + id + '))');
+  }
   return r;
+}
+
+// ---------------------------------------------------------------- Quellen
+
+function checkSources(r, ctx, pkg, P) {
+  const sources = pkg.sources;
+  if (sources === undefined) return;
+  if (!isObj(sources)) {
+    r.err(P('sources'), `muss ein Objekt (Quellen-ID → Quelle) sein, ist ${typeName(sources)}`);
+    return;
+  }
+  for (const id of Object.keys(sources)) ctx.sourceIds.add(id);
+  for (const [id, src] of Object.entries(sources)) {
+    const p = P(`sources.${id}`);
+    if (!ASSET_ID.test(id)) r.err(p, `Quellen-ID ${quote(id)} ist ungültig (erlaubt: Buchstaben, Ziffern, - _ .; keine Leerzeichen)`);
+    if (!isObj(src)) {
+      r.err(p, `muss ein Objekt sein, ist ${typeName(src)}`);
+      continue;
+    }
+    checkKnown(r, src, ['title', 'kind', 'text', 'image', 'marks'], p);
+    reqString(r, src, 'title', p);
+    if ('kind' in src && !SOURCE_KINDS.includes(src.kind)) {
+      r.warn(join(p, 'kind'), `unbekannte Art ${JSON.stringify(src.kind)} – erwartet: ${SOURCE_KINDS.join(', ')}`);
+    }
+    mdString(r, ctx, src, 'text', p, false);
+    if ('image' in src) {
+      if (typeof src.image !== 'string') r.err(join(p, 'image'), `muss eine Asset-ID sein, ist ${typeName(src.image)}`);
+      else if (!ctx.assetIds.has(src.image)) r.err(join(p, 'image'), `Asset ${quote(src.image)} existiert nicht`);
+      else ctx.usedAssets.add(src.image);
+    }
+    if ('marks' in src) {
+      const mp = join(p, 'marks');
+      if (!('image' in src)) r.err(mp, 'Markierungen brauchen ein Bild ("image")');
+      if (!Array.isArray(src.marks)) r.err(mp, `muss eine Liste von Bereichen { "x", "y", "w", "h" } sein, ist ${typeName(src.marks)}`);
+      else src.marks.forEach((m, i) => {
+        const ip = idx(mp, i);
+        if (!isObj(m)) return r.err(ip, `muss ein Objekt { "x", "y", "w", "h" } sein, ist ${typeName(m)}`);
+        checkKnown(r, m, ['x', 'y', 'w', 'h'], ip);
+        for (const k of ['x', 'y', 'w', 'h']) {
+          const v = m[k];
+          if (!(k in m)) r.err(join(ip, k), 'Pflichtfeld fehlt');
+          else if (typeof v !== 'number' || v < 0 || v > 100) r.err(join(ip, k), `muss eine Prozentzahl von 0 bis 100 sein, ist ${JSON.stringify(v)}`);
+        }
+        if ([m.x, m.y, m.w, m.h].every((v) => typeof v === 'number')) {
+          if (m.w <= 0 || m.h <= 0) r.err(ip, 'Breite und Höhe müssen größer als 0 sein');
+          if (m.x + m.w > 100.5 || m.y + m.h > 100.5) r.err(ip, `Bereich ragt über das Bild hinaus (x + w = ${m.x + m.w}, y + h = ${m.y + m.h})`);
+        }
+      });
+    }
+    if (!('text' in src) && !('image' in src)) r.warn(p, 'hat weder "text" noch "image" – es wird nur der Titel angezeigt');
+  }
 }
 
 function prefixed(r, base) {

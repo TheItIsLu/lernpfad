@@ -2,7 +2,8 @@
 
 import * as db from './db.js';
 import { h, icon, iconButton, toast, onNavigationPop, closeAllOverlays, confirmDialog, enableFigureZoom } from './ui.js';
-import { store, initStore, applyAccent, currentStreak, markActiveToday } from './store.js';
+import { store, initStore, applyAccent, applyGoose, currentStreak, markActiveToday } from './store.js';
+import { enableSourceLinks } from './screens/sources.js';
 import { todayStr, nowIso, wrongEntry, applyReviewAnswer, addIfAbsent, dueTaskIds } from './review.js';
 import { evaluateLesson, recordLessonResult, lessonStates, flattenLessons, buildTaskIndex } from './progress.js';
 import { createSession, renderSession } from './session.js';
@@ -301,7 +302,9 @@ async function start() {
     return;
   }
   applyTheme();
+  applyGoose();
   enableFigureZoom(document);
+  enableSourceLinks(document);
   if (!history.state) history.replaceState({ depth: 0, prev: null }, '', location.hash || '#/');
   route(false);
   setupServiceWorker();

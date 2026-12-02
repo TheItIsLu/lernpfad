@@ -47,6 +47,60 @@ for c, (n, rows) in enumerate(cols):
 buf = io.BytesIO(); img.save(buf, 'PNG', optimize=True)
 png_b64 = base64.b64encode(buf.getvalue()).decode()
 
+# ---------- Fiktive Schulbuchseite (für die Quellen-Ansicht mit markierten Bereichen)
+from PIL import ImageFont
+FONT = '/usr/share/fonts/truetype/dejavu/'
+f_txt = ImageFont.truetype(FONT + 'DejaVuSerif.ttf', 21)
+f_bold = ImageFont.truetype(FONT + 'DejaVuSerif-Bold.ttf', 21)
+f_h = ImageFont.truetype(FONT + 'DejaVuSans-Bold.ttf', 30)
+f_small = ImageFont.truetype(FONT + 'DejaVuSans.ttf', 17)
+PW, PH, M = 760, 1100, 56
+page = Image.new('RGB', (PW, PH), (253, 252, 248))
+pd = ImageDraw.Draw(page)
+def wrap(text, font, width):
+    words, lines, cur = text.split(), [], ''
+    for w in words:
+        t = (cur + ' ' + w).strip()
+        if pd.textlength(t, font=font) <= width: cur = t
+        else: lines.append(cur); cur = w
+    return lines + [cur]
+def para(y, text, font=f_txt, x=M, width=PW - 2 * M, lh=31, color=(35, 35, 40)):
+    for line in wrap(text, font, width):
+        pd.text((x, y), line, font=font, fill=color); y += lh
+    return y
+pd.text((M, 30), '42', font=f_small, fill=(120, 120, 130))
+pd.text((PW - M - pd.textlength('Kapitel 3 · Wachstum', font=f_small), 30), 'Kapitel 3 · Wachstum', font=f_small, fill=(120, 120, 130))
+pd.line([(M, 60), (PW - M, 60)], fill=(200, 200, 210), width=2)
+HEAD = '3.1  Lineares und exponentielles Wachstum'
+hs = 30
+while pd.textlength(HEAD, font=ImageFont.truetype(FONT + 'DejaVuSans-Bold.ttf', hs)) > PW - 2 * M: hs -= 1
+pd.text((M, 88), HEAD, font=ImageFont.truetype(FONT + 'DejaVuSans-Bold.ttf', hs), fill=(40, 70, 160))
+y = 150
+blocks = {}
+y0 = y; y = para(y, 'Nimmt eine Größe in gleichen Zeitabschnitten immer um denselben Betrag zu, spricht man von linearem Wachstum. Aufeinanderfolgende Werte unterscheiden sich dann um eine feste Differenz d.'); blocks['linear'] = (M - 8, y0 - 8, PW - M + 8, y + 2)
+y += 18
+y0 = y; y = para(y, 'Wird die Größe dagegen in gleichen Zeitabschnitten immer mit demselben Faktor b multipliziert, liegt exponentielles Wachstum vor. Der Quotient zweier aufeinanderfolgender Werte ist dann konstant.'); blocks['exp'] = (M - 8, y0 - 8, PW - M + 8, y + 2)
+y += 24
+pd.text((M, y), 'Beispiel', font=f_bold, fill=(35, 35, 40)); y += 36
+y = para(y, 'Eine Bakterienkultur verdoppelt sich jede Stunde. Aus 5 Bakterien werden 10, 20, 40, 80, … Der Wachstumsfaktor ist b = 2. Ein Sparschwein, in das jede Stunde 5 Cent wandern, wächst dagegen linear: 5, 10, 15, 20, …', x=M + 20, width=PW - 2 * M - 20)
+y += 26
+box_top = y
+pd.rounded_rectangle([M, box_top, PW - M, box_top + 150], radius=14, fill=(255, 243, 205), outline=(240, 180, 60), width=3)
+pd.text((M + 20, box_top + 16), 'Merke', font=f_h, fill=(170, 100, 0))
+yy = para(box_top + 62, 'Linear:  y(n+1) − y(n) = konstant', font=f_bold, x=M + 20, width=PW - 2 * M - 40)
+para(yy + 2, 'Exponentiell:  y(n+1) : y(n) = konstant', font=f_bold, x=M + 20, width=PW - 2 * M - 40)
+blocks['merke'] = (M - 6, box_top - 6, PW - M + 6, box_top + 156)
+y = box_top + 190
+pd.text((M, y), 'Aufgaben', font=f_bold, fill=(35, 35, 40)); y += 38
+y = para(y, '1   Entscheide, ob lineares oder exponentielles Wachstum vorliegt.', x=M + 10)
+y = para(y + 4, 'a) 3, 6, 12, 24        b) 3, 6, 9, 12        c) 2, 6, 18, 54', x=M + 50)
+y = para(y + 14, '2   Ein Kapital von 1000 € wird mit 3 % pro Jahr verzinst. Gib den Wachstumsfaktor an und berechne das Kapital nach 10 Jahren.', x=M + 10)
+buf = io.BytesIO(); page.save(buf, 'JPEG', quality=72, optimize=True, progressive=True)
+page_b64 = base64.b64encode(buf.getvalue()).decode()
+def pct(box):
+    x1, y1, x2, y2 = box
+    return {"x": round(x1 / PW * 100, 1), "y": round(y1 / PH * 100, 1), "w": round((x2 - x1) / PW * 100, 1), "h": round((y2 - y1) / PH * 100, 1)}
+
 pkg = {
   "format": "lernpfad", "formatVersion": 1,
   "id": "exponentielles-wachstum", "version": 1,
@@ -56,7 +110,17 @@ pkg = {
   "icon": "📈", "color": "#4C6EF5",
   "assets": {
     "wachstum-vergleich": {"type": "svg", "alt": "Diagramm: Die blaue Gerade (linear, +5 pro Stunde) steigt gleichmäßig von 5 auf 25, die orange Kurve (exponentiell, ·2 pro Stunde) steigt von 5 auf 80 und wird immer steiler.", "data": svg},
+    "buch-s42": {"type": "image", "mime": "image/jpeg", "alt": "Schulbuchseite 42: Lineares und exponentielles Wachstum mit Beispiel, Merkkasten und Aufgaben", "data": page_b64},
     "verdopplung-punkte": {"type": "image", "mime": "image/png", "alt": "Punkte-Darstellung: nach 0, 1, 2 und 3 Stunden sind es 1, 2, 4 und 8 Punkte – jede Stunde verdoppelt sich die Anzahl.", "data": png_b64},
+  },
+  "sources": {
+    "buch-s42-arten": {"title": "Mathematik 10, S. 42", "kind": "buch", "image": "buch-s42", "marks": [pct(blocks['linear']), pct(blocks['exp'])],
+      "text": "Nimmt eine Größe in gleichen Zeitabschnitten immer um denselben Betrag zu, spricht man von ==linearem Wachstum==. Aufeinanderfolgende Werte unterscheiden sich dann um eine feste Differenz $d$.\n\nWird die Größe dagegen in gleichen Zeitabschnitten immer mit demselben Faktor $b$ multipliziert, liegt ==exponentielles Wachstum== vor. Der Quotient zweier aufeinanderfolgender Werte ist dann konstant."},
+    "buch-s42-merke": {"title": "Mathematik 10, S. 42 – Merkkasten", "kind": "buch", "image": "buch-s42", "marks": [pct(blocks['merke'])]},
+    "lernzettel-wachstum": {"title": "Lernzettel Nr. 2: Wachstum", "kind": "lernzettel",
+      "text": "**Linear** → immer + gleicher Betrag (Gerade)\n\n**Exponentiell** → immer · gleicher Faktor (Kurve wird immer steiler)\n\n==Test: Quotienten bilden! Alle gleich → exponentiell==" },
+    "arbeitsheft-s18": {"title": "Arbeitsheft S. 18, Nr. 4", "kind": "arbeitsheft",
+      "text": "Gib jeweils den Wachstumsfaktor an: a) +5 % b) −12 % c) +100 %\n\n*Lösungshinweis aus dem Unterricht:* ==Faktor = 1 ± Prozentsatz / 100==, also a) 1,05 b) 0,88 c) 2"}
   },
   "units": [
     {"id": "grundlagen", "title": "Grundlagen des Wachstums", "lessons": [
@@ -79,7 +143,14 @@ Ein Sparschwein bekommt jede Stunde 5 Cent dazu (linear). Eine Bakterienkultur m
 
 Anfangs liegen beide gleichauf – doch das exponentielle Wachstum zieht schnell davon.
 
+[Buch S. 42](quelle:buch-s42-arten) [Lernzettel 2](quelle:lernzettel-wachstum)
+
 > Linear: Die **Differenz** aufeinanderfolgender Werte ist konstant. Exponentiell: Der **Quotient** aufeinanderfolgender Werte ist konstant.
+
+[Merkkasten S. 42](quelle:buch-s42-merke)
+
+> [!gans]
+> Stell dir vor, du bekommst jeden Tag 1 € mehr Taschengeld – das ist linear. Wenn sich dein Taschengeld aber jeden Tag **verdoppelt**, hast du nach 30 Tagen über eine **Milliarde** Euro! Genau das ist exponentielles Wachstum: erst gemütlich, dann explodiert es.
 
 ### Woran erkennt man es?
 Teile in einer Wertetabelle jeden Wert durch seinen Vorgänger. Sind alle Quotienten gleich, liegt exponentielles Wachstum vor, z. B. $\frac{20}{10} = \frac{40}{20} = \frac{80}{40} = 2$.
@@ -106,7 +177,7 @@ wiederhole 4-mal:  Bestand = Bestand · 2
           "options": ["3, 6, 12, 24", "3, 6, 9, 12", "3, 5, 8, 12", "3, 4, 6, 9"],
           "answer": 0,
           "hint": "Teile jeden Wert durch seinen Vorgänger.",
-          "explanation": "Bei 3, 6, 12, 24 ist der Quotient immer 2. Bei 3, 6, 9, 12 ist dagegen die *Differenz* konstant (+3) – das ist linear."},
+          "explanation": "Bei 3, 6, 12, 24 ist der Quotient immer 2. Bei 3, 6, 9, 12 ist dagegen die *Differenz* konstant (+3) – das ist linear.\n\nNachlesen: [Buch S. 42](quelle:buch-s42-arten)"},
          {"id": "lin-3", "type": "match",
           "prompt": "Ordne jeder Funktion zu, was pro Schritt passiert.",
           "pairs": [[r"$f(x) = 2x + 1$", "+2 pro Schritt"],
@@ -150,6 +221,11 @@ Für $b > 1$ wächst $f$, für $0 < b < 1$ nimmt $f$ ab (**exponentielle Abnahme
 Bei einer Zunahme um $p\,\%$ pro Schritt gilt $b = 1 + \frac{p}{100}$, bei einer Abnahme $b = 1 - \frac{p}{100}$.
 
 > Aus Prozent wird Faktor: $+p\,\%$ → $b = 1 + \frac{p}{100}$ und $-p\,\%$ → $b = 1 - \frac{p}{100}$.
+
+> [!gans]
+> Mein Trick: Frag dich, wie viel Prozent du **danach** hast. Bei +3 % hast du 103 %, also $1{,}03$. Bei −20 % bleiben 80 % übrig, also $0{,}8$. Fertig!
+
+[Arbeitsheft S. 18, Nr. 4](quelle:arbeitsheft-s18)
 
 ### Beispiel
 1000 € werden mit 3 % pro Jahr verzinst. Dann ist $b = 1{,}03$ und
@@ -251,6 +327,9 @@ $$N(t) = N_0 \cdot \left(\tfrac{1}{2}\right)^{t / T_{1/2}}$$
 Iod-131 hat eine Halbwertszeit von etwa 8 Tagen. Von 80 mg sind nach 24 Tagen (drei Halbwertszeiten) noch $80 \cdot \left(\tfrac12\right)^3 = 10$ mg übrig.
 
 > Nach $n$ Halbwertszeiten ist noch der Anteil $\left(\tfrac12\right)^n$ vorhanden: nach einer 50 %, nach zwei 25 %, nach drei 12,5 %.
+
+> [!gans]
+> Halbwertszeit ist wie eine Pizza, von der du jede Viertelstunde die Hälfte isst: erst die ganze, dann eine halbe, dann ein Viertel … Ganz weg ist sie theoretisch nie – nur irgendwann ein winziger Krümel.
 
 ### Ausblick
 Mit der Zerfallskonstante $\lambda$ schreibt man oft $N(t) = N_0 \cdot e^{-\lambda t}$. Setzt man $N = \frac{N_0}{2}$ ein, folgt:

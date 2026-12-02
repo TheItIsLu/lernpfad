@@ -305,9 +305,17 @@ export async function copyText(text) {
 
 // ---------------------------------------------------------------- Bild im Vollbild (Pinch-Zoom, Doppeltipp, Ziehen)
 
-export function openZoom(src, alt) {
+/** Markierte Bereiche (Prozent der Bildgröße) über ein Bild legen */
+export function markBoxes(marks = []) {
+  return marks.map((m) =>
+    h('span.mark-box', { 'aria-hidden': 'true', style: { left: `${m.x}%`, top: `${m.y}%`, width: `${m.w}%`, height: `${m.h}%` } })
+  );
+}
+
+export function openZoom(src, alt, marks = []) {
   const img = h('img.zoom-img', { src, alt: alt || '', draggable: 'false' });
-  const stage = h('div.zoom-stage', img);
+  const pic = h('div.zoom-pic', img, markBoxes(marks));
+  const stage = h('div.zoom-stage', pic);
   const caption = alt ? h('div.zoom-caption', alt) : null;
   const root = h('div.zoom', { role: 'dialog', 'aria-modal': 'true', 'aria-label': alt || 'Bild' }, stage, caption);
   let close;
@@ -323,7 +331,7 @@ export function openZoom(src, alt) {
   let scale = 1, tx = 0, ty = 0;
   const pts = new Map();
   let startDist = 0, startScale = 1, last = null, lastTap = 0, moved = false;
-  const apply = () => (img.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`);
+  const apply = () => (pic.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`);
   const clamp = () => {
     scale = Math.min(6, Math.max(1, scale));
     if (scale === 1) tx = ty = 0;
@@ -378,6 +386,27 @@ export function openZoom(src, alt) {
     apply();
   }, { passive: false });
   return close;
+}
+
+/** Vollbild-Blatt mit Titel und Schließen-Knopf (Zusammenfassung, Quellen) */
+export function openSheet({ title, content, label, className = '' }) {
+  let close;
+  const scroll = h('div.sheet-scroll', content);
+  const panel = h(
+    'div.summary-sheet',
+    { role: 'dialog', 'aria-modal': 'true', 'aria-label': label || title, class: className || null },
+    h('header.sheet-head', typeof title === 'string' ? h('h2', title) : title, iconButton('x', 'Schließen', () => close())),
+    scroll
+  );
+  const onKey = (e) => e.key === 'Escape' && close();
+  document.body.append(panel);
+  document.addEventListener('keydown', onKey);
+  close = registerOverlay(() => {
+    panel.remove();
+    document.removeEventListener('keydown', onKey);
+  });
+  panel.querySelector('.sheet-head .icon-btn').focus();
+  return { panel, scroll, close };
 }
 
 /** Klick auf Grafiken in Inhalten → Vollbild (nicht in Antwort-Buttons) */
