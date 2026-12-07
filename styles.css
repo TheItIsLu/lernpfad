@@ -736,6 +736,8 @@ dialog.dlg.sheet[open] { animation: sheet-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1
 
 .decks { margin: 8px 0 4px; display: grid; gap: 10px; }
 .decks-head { margin: 26px 0 6px; }
+.decks-dir { margin: 0 2px; font-size: 0.95rem; }
+.decks-dir .select { max-width: 64%; }
 .deck-card { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
 .deck-card:active { transform: translateY(1px); }
 .deck-icon { font-size: 26px; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 14px; background: var(--accent-soft); flex: none; }

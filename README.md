@@ -260,7 +260,7 @@ Die Einstellungen gelten pro Gerät und wandern mit dem Lernstand mit.
 
 **Außerdem:**
 - „Freies Üben“ geht alle Karten durch, ohne die Planung zu verändern.
-- Hat ein Paket mehrere Sets, gibt es im Pfad „Alle Sets lernen“: eine Runde mit den fälligen und neuen Karten aus allen Sets, jedes mit seiner eigenen Richtung, seinem Modus und seinem Tageslimit. Dazu kommt „Alle frei üben“.
+- Hat ein Paket mehrere Sets, gibt es im Pfad „Alle Sets lernen“: eine Runde mit den fälligen und neuen Karten aus allen Sets, jedes mit seinem eigenen Modus und Tageslimit. Dazu kommt „Alle frei üben“. Über „Richtung“ lässt sich für alle Sets gemeinsam festlegen: wie im Set eingestellt, nur Vorderseite → Rückseite, nur umgekehrt oder beide. Die Wahl wird als `deckPrefs["*"]` gespeichert und wandert mit dem Lernstand mit.
 - „Alle Karten“ zeigt die Liste mit Status.
 - Tastatur am PC (auch Handy-Tastatur):
   - Das erste Enter prüft bzw. zeigt die Antwort.

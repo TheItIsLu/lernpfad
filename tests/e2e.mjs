@@ -607,6 +607,28 @@ try {
   step('Lernstand enthält die Kartenstände');
   await pd.goto(url + '#/p/englisch-vokabeln-unit-1');
   await pd.locator('.decks-all').waitFor();
+  // einheitliche Richtung für alle Sets: Englisch → Deutsch
+  await pd.selectOption('.decks-dir select', 'front-back');
+  await pd.waitForFunction(() => document.querySelector('.decks-dir select')?.value === 'front-back');
+  assert.match(await pd.locator('.decks-dir select option:checked').innerText(), /Englisch → Deutsch/);
+  await pd.click('.decks-all button:has-text("Alle frei üben")');
+  await pd.locator('.card-task').waitFor();
+  const dirs = new Set();
+  while (await pd.locator('.card-task').count()) {
+    dirs.add(await pd.locator('.card-task').getAttribute('data-dir'));
+    await pd.press('.card-input', 'Enter');
+    await pd.locator('.grade-grid').waitFor();
+    await pd.click('.grade-grid .g-good');
+    await pd.waitForTimeout(30);
+  }
+  assert.deepEqual([...dirs], ['f'], 'nur Englisch → Deutsch');
+  await pd.locator('.result-title:has-text("Freies Üben beendet")').waitFor();
+  assert.match(await pd.locator('.result-stats').innerText(), /18/, '12 + 6 Karten, je eine Richtung');
+  await pd.goto(url + '#/p/englisch-vokabeln-unit-1');
+  await pd.locator('.decks-all').waitFor();
+  await pd.selectOption('.decks-dir select', 'deck');
+  await pd.waitForTimeout(200);
+  step('Alle Sets: Richtung einheitlich wählbar (nur Englisch → Deutsch geübt)');
   await pd.click('.decks-all button:has-text("Alle Sets lernen")');
   await pd.locator('.card-task').waitFor();
   const firstDeckBadges = await pd.locator('.task-meta').innerText();

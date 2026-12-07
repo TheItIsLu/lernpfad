@@ -106,3 +106,16 @@ test('Alle Sets eines Pakets: jede Karte kennt ihr Set, Limits pro Set', async (
   assert.deepEqual([c.decks, c.total, c.newToday], [2, 24 + 6, 10]);
   assert.equal(buildPackageSession(vok, progress, T, { cram: true }).length, 30, 'frei üben: alle Karten aller Sets');
 });
+
+test('Alle Sets: einheitliche Richtung überschreibt die Set-Einstellung', async () => {
+  const { buildPackageSession, packageCardCounts } = await import('../js/cards.js');
+  const progress = { cards: {}, deckPrefs: { 'unit-1': { direction: 'both', updatedAt: NOW }, '*': { direction: 'back-front', updatedAt: NOW } } };
+  const items = buildPackageSession(vok, progress, T, { cram: true });
+  assert.equal(items.length, 12 + 6, 'nur eine Richtung je Karte');
+  assert.ok(items.every((i) => i.dir === 'r'));
+  assert.equal(packageCardCounts(vok, progress, T).total, 18);
+  delete progress.deckPrefs['*'].direction; // „wie im Set“
+  assert.equal(buildPackageSession(vok, progress, T, { cram: true }).length, 24 + 6);
+  const kept = pruneProgress({ deckPrefs: { '*': { direction: 'front-back', updatedAt: NOW } } }, vok);
+  assert.ok(kept.deckPrefs['*']);
+});

@@ -154,7 +154,7 @@ export function pruneProgress(progress, pkg) {
     const [deckId, cardId, dir] = key.split('/');
     if (decks.get(deckId)?.has(cardId) && (dir === 'f' || dir === 'r')) out.cards[key] = e;
   }
-  for (const [id, e] of Object.entries(progress?.deckPrefs || {})) if (decks.has(id)) out.deckPrefs[id] = e;
+  for (const [id, e] of Object.entries(progress?.deckPrefs || {})) if (decks.has(id) || (id === '*' && decks.size)) out.deckPrefs[id] = e;
   return out;
 }
 

@@ -5,7 +5,9 @@ import { lessonStates, overallProgress, buildTaskIndex, flattenLessons, isCheckp
 import { dueTaskIds, todayStr, MAX_REVIEW } from '../review.js';
 import { shuffle } from '../check.js';
 import { store, loadPackage } from '../store.js';
-import { deckCounts, packageCardCounts } from '../cards.js';
+import { deckCounts, packageCardCounts, allDecksDirection, ALL_KEY } from '../cards.js';
+import * as db from '../db.js';
+import { nowIso } from '../review.js';
 
 const OFFSETS = [0, 0.75, 1.15, 0.75, 0, -0.75, -1.15, -0.75];
 export const QUICK_COUNT = 15;
@@ -55,6 +57,23 @@ export async function renderPath(root, app, pid) {
     if (pkg.decks.length > 1) {
       const all = packageCardCounts(pkg, progress, today);
       const n = all.due + all.newToday;
+      // Richtung für alle Sets: wie im Set eingestellt oder einheitlich
+      const L = pkg.decks[0].labels || {};
+      const same = pkg.decks.every((d) => (d.labels?.front || '') === (L.front || '') && (d.labels?.back || '') === (L.back || ''));
+      const fl = (same && L.front) || 'Vorderseite';
+      const bl = (same && L.back) || 'Rückseite';
+      const dirSel = h('select.select', { 'aria-label': 'Richtung für alle Sets' });
+      const cur = allDecksDirection(progress);
+      for (const [v, label] of [['deck', 'wie im Set eingestellt'], ['front-back', `${fl} → ${bl}`], ['back-front', `${bl} → ${fl}`], ['both', 'beide Richtungen']]) {
+        dirSel.append(h('option', { value: v, selected: v === cur || null }, label));
+      }
+      dirSel.addEventListener('change', async () => {
+        progress.deckPrefs ||= {};
+        progress.deckPrefs[ALL_KEY] = dirSel.value === 'deck' ? { updatedAt: nowIso() } : { direction: dirSel.value, updatedAt: nowIso() };
+        await db.putProgress(progress);
+        app.refresh();
+      });
+      decksSection.append(h('label.inline-row.decks-dir', h('span', 'Richtung'), dirSel));
       decksSection.append(
         h('div.path-actions.decks-all',
           h('button.btn.action', { type: 'button', disabled: !n, onclick: () => app.startAllDecks(pkg) }, icon('copy'),

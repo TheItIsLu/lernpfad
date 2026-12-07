@@ -35,8 +35,9 @@ export function deckItems(deck, direction) {
 }
 
 /** Zählt neu / fällig / gelernt für ein Set */
-export function deckCounts(deck, progress, today) {
+export function deckCounts(deck, progress, today, direction) {
   const prefs = deckPrefs(deck, progress);
+  if (DIRECTIONS.includes(direction)) prefs.direction = direction;
   const cards = progress?.cards || {};
   const items = deckItems(deck, prefs.direction);
   let fresh = 0;
@@ -57,14 +58,15 @@ export function deckCounts(deck, progress, today) {
 }
 
 /** Karten für eine Lernrunde: fällige (älteste zuerst, gemischt) + neue des Tages; cram = alles üben */
-export function buildDeckSession(deck, progress, today, { cram = false, rng = Math.random } = {}) {
+export function buildDeckSession(deck, progress, today, { cram = false, rng = Math.random, direction } = {}) {
   const prefs = deckPrefs(deck, progress);
+  if (DIRECTIONS.includes(direction)) prefs.direction = direction;
   const items = deckItems(deck, prefs.direction);
   if (cram) return shuffle(items, rng);
   const cards = progress?.cards || {};
   const due = items.filter((it) => cards[it.key] && cards[it.key].due <= today);
   due.sort((a, b) => (cards[a.key].due < cards[b.key].due ? -1 : cards[a.key].due > cards[b.key].due ? 1 : 0));
-  const { newToday } = deckCounts(deck, progress, today);
+  const { newToday } = deckCounts(deck, progress, today, prefs.direction);
   const fresh = items.filter((it) => !cards[it.key]).slice(0, newToday);
   // neue Karten gleichmäßig zwischen die Wiederholungen streuen (wie Anki)
   const out = shuffle(due, rng);
@@ -214,10 +216,17 @@ export function mergeCardMaps(local = {}, incoming = {}) {
 // ---------------------------------------------------------------- Alle Sets eines Pakets zusammen
 
 /** Zählt über alle Sets eines Pakets (jedes Set mit seinen eigenen Einstellungen) */
-export function packageCardCounts(pkg, progress, today) {
+/** Gewählte Richtung für „Alle Sets“ (gespeichert unter deckPrefs['*']); 'deck' = wie im jeweiligen Set */
+export const ALL_KEY = '*';
+export function allDecksDirection(progress) {
+  const d = progress?.deckPrefs?.[ALL_KEY]?.direction;
+  return DIRECTIONS.includes(d) ? d : 'deck';
+}
+
+export function packageCardCounts(pkg, progress, today, direction = allDecksDirection(progress)) {
   const sum = { total: 0, fresh: 0, due: 0, learned: 0, newToday: 0, decks: 0 };
   for (const deck of pkg.decks || []) {
-    const c = deckCounts(deck, progress, today);
+    const c = deckCounts(deck, progress, today, direction);
     for (const k of ['total', 'fresh', 'due', 'learned', 'newToday']) sum[k] += c[k];
     sum.decks++;
   }
@@ -225,11 +234,11 @@ export function packageCardCounts(pkg, progress, today) {
 }
 
 /** Eine Runde über alle Sets: fällige + neue Karten jedes Sets, gemischt; jede Karte kennt ihr Set und dessen Modus */
-export function buildPackageSession(pkg, progress, today, { cram = false, rng = Math.random } = {}) {
+export function buildPackageSession(pkg, progress, today, { cram = false, rng = Math.random, direction = allDecksDirection(progress) } = {}) {
   const all = [];
   for (const deck of pkg.decks || []) {
     const { mode } = deckPrefs(deck, progress);
-    for (const it of buildDeckSession(deck, progress, today, { cram, rng })) all.push({ ...it, deck, mode });
+    for (const it of buildDeckSession(deck, progress, today, { cram, rng, direction })) all.push({ ...it, deck, mode });
   }
   return shuffle(all, rng);
 }

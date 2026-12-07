@@ -778,7 +778,7 @@ function validateCardProgress(prog, pkg, r, path) {
     if (!isObj(prog.deckPrefs)) r.err(p, `muss ein Objekt sein, ist ${typeName(prog.deckPrefs)}`);
     else for (const [id, e] of Object.entries(prog.deckPrefs)) {
       const ep = join(p, id);
-      if (!decks.has(id)) r.warn(ep, 'Kartenset gibt es im Paket nicht – wird ignoriert');
+      if (!decks.has(id) && id !== '*') r.warn(ep, 'Kartenset gibt es im Paket nicht – wird ignoriert');
       if (!isObj(e)) {
         r.err(ep, `muss ein Objekt sein, ist ${typeName(e)}`);
         continue;
