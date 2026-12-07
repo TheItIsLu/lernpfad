@@ -210,3 +210,26 @@ export function mergeCardMaps(local = {}, incoming = {}) {
   }
   return { map: out, taken };
 }
+
+// ---------------------------------------------------------------- Alle Sets eines Pakets zusammen
+
+/** Zählt über alle Sets eines Pakets (jedes Set mit seinen eigenen Einstellungen) */
+export function packageCardCounts(pkg, progress, today) {
+  const sum = { total: 0, fresh: 0, due: 0, learned: 0, newToday: 0, decks: 0 };
+  for (const deck of pkg.decks || []) {
+    const c = deckCounts(deck, progress, today);
+    for (const k of ['total', 'fresh', 'due', 'learned', 'newToday']) sum[k] += c[k];
+    sum.decks++;
+  }
+  return sum;
+}
+
+/** Eine Runde über alle Sets: fällige + neue Karten jedes Sets, gemischt; jede Karte kennt ihr Set und dessen Modus */
+export function buildPackageSession(pkg, progress, today, { cram = false, rng = Math.random } = {}) {
+  const all = [];
+  for (const deck of pkg.decks || []) {
+    const { mode } = deckPrefs(deck, progress);
+    for (const it of buildDeckSession(deck, progress, today, { cram, rng })) all.push({ ...it, deck, mode });
+  }
+  return shuffle(all, rng);
+}

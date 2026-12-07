@@ -95,7 +95,12 @@ async function solve(page, { wrong = false, drag = false } = {}) {
     case 'input': {
       const v = 'number' in t.answer ? String(t.answer.number).replace('.', ',') : t.answer.accept[0];
       await page.fill('.text-input', wrong ? '123456' : v);
-      break;
+      // Enter prüft – dieselbe Taste darf die Rückmeldung nicht überspringen
+      await page.press('.text-input', 'Enter');
+      await page.locator('.feedback.show').waitFor();
+      await page.waitForTimeout(120);
+      assert.equal(await page.locator(`.session .task[data-id="${id}"]`).count(), 1, 'Rückmeldung bleibt stehen');
+      return (await page.locator('.feedback').getAttribute('class')).includes(' ok') ? 'ok' : 'bad';
     }
     case 'order': {
       if (wrong) break;
@@ -565,7 +570,13 @@ try {
     const answer = card.accept?.front?.[0] || card.front;
     const wrongOnPurpose = id === 'give-up' && !sawDiff;
     await pd.fill('.card-input', wrongOnPurpose ? 'give up' : answer);
-    await pd.click('.check-btn');
+    if (i === 0) {
+      // Enter im Eingabefeld zeigt nur die Antwort – die Karte darf nicht übersprungen werden
+      await pd.press('.card-input', 'Enter');
+      await pd.locator('.grade-grid').waitFor();
+      await pd.waitForTimeout(150);
+      assert.equal(await pd.locator(`.card-task[data-card="${id}"] .carda`).count(), 1, 'Antwort bleibt sichtbar');
+    } else await pd.click('.check-btn');
     await pd.locator('.grade-grid').waitFor();
     if (wrongOnPurpose) {
       assert.equal(await pd.locator('.type-diff .d-miss').count(), 3, '„to “ fehlt (3 Zeichen)');
@@ -594,6 +605,27 @@ try {
   const standDJson = JSON.parse(await readFile(standD.path, 'utf8'));
   assert.equal(Object.keys(standDJson.packages[0].progress.cards).length, 12);
   step('Lernstand enthält die Kartenstände');
+  await pd.goto(url + '#/p/englisch-vokabeln-unit-1');
+  await pd.locator('.decks-all').waitFor();
+  await pd.click('.decks-all button:has-text("Alle Sets lernen")');
+  await pd.locator('.card-task').waitFor();
+  const firstDeckBadges = await pd.locator('.task-meta').innerText();
+  assert.match(firstDeckBadges, /Unit 2/, 'heute sind nur noch Karten aus Unit 2 neu');
+  let n2 = 0;
+  while (await pd.locator('.card-task').count()) {
+    const id = await pd.locator('.card-task').getAttribute('data-card');
+    const card = JSON.parse(readFileSync(path.join(ROOT, 'beispiel-vokabeln.lernpfad.json'), 'utf8')).decks[1].cards.find((x) => x.id === id);
+    await pd.fill('.card-input', card.accept?.back?.[0] || card.back);
+    await pd.press('.card-input', 'Enter');
+    await pd.locator('.grade-grid').waitFor();
+    await pd.keyboard.press('Enter'); // zweites Enter übernimmt die vorgeschlagene Bewertung
+    await pd.waitForTimeout(60);
+    n2++;
+  }
+  assert.equal(n2, 6);
+  await pd.locator('.result-title:has-text("Karten-Runde geschafft")').waitFor();
+  assert.match(await pd.locator('.result-note').innerText(), /alle Kartensets erledigt/);
+  step('Alle Sets lernen: Karten aus allen Sets in einer Runde, Enter prüft, zweites Enter bewertet');
   await D.ctx.close();
 
   console.log('Offline + Update-Hinweis');

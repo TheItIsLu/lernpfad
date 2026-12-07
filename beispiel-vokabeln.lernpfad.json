@@ -131,6 +131,64 @@
      "back": "(sich) verbessern"
     }
    ]
+  },
+  {
+   "id": "unit-2",
+   "title": "Unit 2: School life",
+   "labels": {
+    "front": "Englisch",
+    "back": "Deutsch"
+   },
+   "defaults": {
+    "direction": "front-back",
+    "mode": "type"
+   },
+   "cards": [
+    {
+     "id": "timetable",
+     "front": "the timetable",
+     "back": "der Stundenplan"
+    },
+    {
+     "id": "subject",
+     "front": "the subject",
+     "back": "das Schulfach",
+     "accept": {
+      "back": [
+       "das Schulfach",
+       "das Fach"
+      ]
+     }
+    },
+    {
+     "id": "exam",
+     "front": "the exam",
+     "back": "die Prüfung",
+     "accept": {
+      "back": [
+       "die Prüfung",
+       "die Klausur"
+      ]
+     }
+    },
+    {
+     "id": "break",
+     "front": "the break",
+     "back": "die Pause"
+    },
+    {
+     "id": "homework",
+     "front": "the homework",
+     "back": "die Hausaufgaben",
+     "note": "*homework* ist im Englischen unzählbar: nie *homeworks*."
+    },
+    {
+     "id": "pass",
+     "front": "to pass an exam",
+     "back": "eine Prüfung bestehen",
+     "note": "Achtung: *to pass* heißt **bestehen**, nicht „ablegen“."
+    }
+   ]
   }
  ]
 }

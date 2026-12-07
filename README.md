@@ -260,8 +260,12 @@ Die Einstellungen gelten pro Gerät und wandern mit dem Lernstand mit.
 
 **Außerdem:**
 - „Freies Üben“ geht alle Karten durch, ohne die Planung zu verändern.
+- Hat ein Paket mehrere Sets, gibt es im Pfad „Alle Sets lernen“: eine Runde mit den fälligen und neuen Karten aus allen Sets, jedes mit seiner eigenen Richtung, seinem Modus und seinem Tageslimit. Dazu kommt „Alle frei üben“.
 - „Alle Karten“ zeigt die Liste mit Status.
-- Tastatur am PC: Leertaste oder Enter zeigt die Antwort, 1–4 bewertet, Enter übernimmt den Vorschlag.
+- Tastatur am PC (auch Handy-Tastatur):
+  - Das erste Enter prüft bzw. zeigt die Antwort.
+  - Erst das zweite Enter übernimmt die vorgeschlagene Bewertung.
+  - 1–4 bewertet direkt.
 
 ## Logik im Detail
 

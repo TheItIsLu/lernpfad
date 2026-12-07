@@ -18,7 +18,6 @@ const GRADE_INFO = [
  */
 export function renderCardSession(root, s, hooks) {
   const md = (src, opts = {}) => renderMarkdown(src, { pkg: s.pkg, ...opts });
-  const labels = s.deck.labels || {};
   const total = s.items.length;
   const queue = s.items.map((it) => ({ ...it, again: 0 }));
   const done = new Set();
@@ -76,13 +75,16 @@ export function renderCardSession(root, s, hooks) {
     const askSide = dir === 'f' ? 'front' : 'back';
     const ansSide = dir === 'f' ? 'back' : 'front';
     const isNew = !s.cram && !s.progress.cards[item.key];
-    const typing = s.mode === 'type' && typeable(card, ansSide);
-    current = { item, askSide, ansSide, typing, revealed: false, suggest: null };
+    const labels = item.deck?.labels || s.deck?.labels || {};
+    const mode = item.mode || s.mode;
+    const typing = mode === 'type' && typeable(card, ansSide);
+    current = { item, askSide, ansSide, typing, labels, revealed: false, suggest: null };
 
     const meta = h('div.task-meta');
     if (isNew) meta.append(h('span.badge.new', 'Neu'));
     if (item.again) meta.append(h('span.badge.retry', icon('repeat'), 'Nochmal'));
-    if (s.mode === 'type' && !typing) meta.append(h('span.badge.muted', 'zum Umdrehen'));
+    if (s.all && item.deck) meta.append(h('span.badge.muted', item.deck.title));
+    if (mode === 'type' && !typing) meta.append(h('span.badge.muted', 'zum Umdrehen'));
 
     const q = h('div.cardq', h('span.card-label', labels[askSide] || (askSide === 'front' ? 'Vorderseite' : 'Rückseite')), h('div.cardq-text.md', { html: md(card[askSide]) }));
     const sheet = h('div.study-card', q);
@@ -106,8 +108,10 @@ export function renderCardSession(root, s, hooks) {
       });
       input.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
+          // Taste hier stoppen – sonst wertet die App dasselbe Enter gleich als Bewertung
           e.preventDefault();
-          reveal();
+          e.stopPropagation();
+          if (!e.repeat) reveal();
         }
       });
       content.append(input);
@@ -126,7 +130,7 @@ export function renderCardSession(root, s, hooks) {
   function reveal() {
     if (!current || current.revealed) return;
     current.revealed = true;
-    const { item, ansSide, typing, sheet, input, content } = current;
+    const { item, ansSide, typing, sheet, input, content, labels } = current;
     const { card } = item;
     if (typing) {
       const res = checkTyped(input.value, card, ansSide);
@@ -176,7 +180,8 @@ export function renderCardSession(root, s, hooks) {
   }
 
   keyListener = (e) => {
-    if (overlayOpen() || e.ctrlKey || e.metaKey || e.altKey || !current) return;
+    if (overlayOpen() || e.ctrlKey || e.metaKey || e.altKey || e.repeat || !current) return;
+    if (e.target.tagName === 'INPUT' && !e.target.readOnly) return;
     if (e.target.closest?.('textarea')) return;
     if (!current.revealed) {
       if ((e.key === ' ' || e.key === 'Enter') && e.target.tagName !== 'INPUT') {

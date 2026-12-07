@@ -14,7 +14,7 @@ import { renderResult } from './screens/result.js';
 import { renderSettings } from './screens/settings.js';
 import { renderDeck } from './screens/deck.js';
 import { renderCardSession } from './cardsession.js';
-import { buildDeckSession, rateCard, deckCounts } from './cards.js';
+import { buildDeckSession, buildPackageSession, packageCardCounts, rateCard, deckCounts } from './cards.js';
 
 const main = document.getElementById('main');
 const appbar = document.getElementById('appbar');
@@ -101,6 +101,10 @@ const app = {
   startDeck(pkg, deck, opts = {}) {
     return beginDeck(pkg, deck, opts);
   },
+
+  startAllDecks(pkg, opts = {}) {
+    return beginAllDecks(pkg, opts);
+  },
 };
 
 async function beginDeck(pkg, deck, { cram = false, replace = false } = {}) {
@@ -113,8 +117,19 @@ async function beginDeck(pkg, deck, { cram = false, replace = false } = {}) {
   app.go(hash, { replace });
 }
 
+/** Alle Kartensets eines Pakets in einer Runde */
+async function beginAllDecks(pkg, { cram = false, replace = false } = {}) {
+  const progress = await db.getProgress(pkg.id);
+  const items = buildPackageSession(pkg, progress, todayStr(), { cram });
+  if (!items.length) return toast('Gerade ist keine Karte fällig');
+  const hash = `#/p/${enc(pkg.id)}/karten/s`;
+  const deck = { id: '*', title: 'Alle Kartensets' };
+  store.session = { kind: 'cards', all: true, active: true, pkg, deck, items, mode: 'flip', cram, progress, hash };
+  app.go(hash, { replace });
+}
+
 function cardHooks(s) {
-  const deckHash = `#/p/${enc(s.pkg.id)}/d/${enc(s.deck.id)}`;
+  const deckHash = s.all ? `#/p/${enc(s.pkg.id)}` : `#/p/${enc(s.pkg.id)}/d/${enc(s.deck.id)}`;
   const today = todayStr();
   return {
     onGrade(item, grade) {
@@ -124,9 +139,9 @@ function cardHooks(s) {
     async onFinish(stats) {
       if (!s.cram) await markActiveToday();
       await db.putProgress(s.progress);
-      const c = deckCounts(s.deck, s.progress, today);
+      const c = s.all ? packageCardCounts(s.pkg, s.progress, today) : deckCounts(s.deck, s.progress, today);
       store.session = null;
-      store.result = { mode: 'cards', pkg: s.pkg, deck: s.deck, cram: s.cram, ...stats, remaining: c.due + c.newToday, deckHash };
+      store.result = { mode: 'cards', all: !!s.all, pkg: s.pkg, deck: s.deck, cram: s.cram, ...stats, remaining: c.due + c.newToday, deckHash };
       app.go(`#/p/${enc(s.pkg.id)}/r`, { replace: true });
     },
     onAbort() {
@@ -209,6 +224,7 @@ const routes = [
   [/^#\/p\/([^/]+)\/r$/, (root, m) => renderResultRoute(root, dec(m[1]))],
   [/^#\/p\/([^/]+)\/d\/([^/]+)$/, (root, m) => renderDeck(root, app, dec(m[1]), dec(m[2]))],
   [/^#\/p\/([^/]+)\/d\/([^/]+)\/s$/, (root, m) => renderCardSessionRoute(root, dec(m[1]))],
+  [/^#\/p\/([^/]+)\/karten\/s$/, (root, m) => renderCardSessionRoute(root, dec(m[1]))],
 ];
 
 function renderCardSessionRoute(root, pid) {

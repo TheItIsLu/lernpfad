@@ -93,3 +93,16 @@ test('Lernstand: Kartenstände und Einstellungen werden zusammengeführt (neuer 
   assert.deepEqual(Object.keys(pruned.cards).sort(), [k1, k2].sort());
   assert.equal(mergeCardMaps(m.progress.cards, tablet.cards).taken, 0);
 });
+
+test('Alle Sets eines Pakets: jede Karte kennt ihr Set, Limits pro Set', async () => {
+  const { buildPackageSession, packageCardCounts } = await import('../js/cards.js');
+  const progress = { cards: {}, deckPrefs: { 'unit-1': { direction: 'both', mode: 'type', newPerDay: 4, updatedAt: NOW } } };
+  const items = buildPackageSession(vok, progress, T);
+  // unit-1: 4 neue (Limit), unit-2: 6 neue (Standard 20, nur 6 Karten in eine Richtung)
+  assert.equal(items.length, 10);
+  assert.equal(items.filter((i) => i.deck.id === 'unit-1').length, 4);
+  assert.ok(items.every((i) => i.mode === 'type' && i.deck));
+  const c = packageCardCounts(vok, progress, T);
+  assert.deepEqual([c.decks, c.total, c.newToday], [2, 24 + 6, 10]);
+  assert.equal(buildPackageSession(vok, progress, T, { cram: true }).length, 30, 'frei üben: alle Karten aller Sets');
+});

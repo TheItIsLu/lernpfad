@@ -221,7 +221,7 @@ export function renderSession(root, s, hooks) {
   }
 
   keyListener = (e) => {
-    if (overlayOpen() || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (overlayOpen() || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     if (e.target.closest?.('textarea')) return;
     if (e.key === 'Enter') {
       if (current?.checked && !feedback.hidden) {

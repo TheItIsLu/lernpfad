@@ -5,7 +5,7 @@ import { lessonStates, overallProgress, buildTaskIndex, flattenLessons, isCheckp
 import { dueTaskIds, todayStr, MAX_REVIEW } from '../review.js';
 import { shuffle } from '../check.js';
 import { store, loadPackage } from '../store.js';
-import { deckCounts } from '../cards.js';
+import { deckCounts, packageCardCounts } from '../cards.js';
 
 const OFFSETS = [0, 0.75, 1.15, 0.75, 0, -0.75, -1.15, -0.75];
 export const QUICK_COUNT = 15;
@@ -52,6 +52,17 @@ export async function renderPath(root, app, pid) {
   if (pkg.decks?.length) {
     const today = todayStr();
     decksSection = h('section.decks', h('h2.unit-head.decks-head', h('small', 'Karteikarten'), pkg.decks.length === 1 ? 'Kartenset' : 'Kartensets'));
+    if (pkg.decks.length > 1) {
+      const all = packageCardCounts(pkg, progress, today);
+      const n = all.due + all.newToday;
+      decksSection.append(
+        h('div.path-actions.decks-all',
+          h('button.btn.action', { type: 'button', disabled: !n, onclick: () => app.startAllDecks(pkg) }, icon('copy'),
+            h('span', 'Alle Sets lernen', h('small', n ? `${n} Karten heute` : 'für heute fertig'))),
+          h('button.btn.action', { type: 'button', onclick: () => app.startAllDecks(pkg, { cram: true }) }, icon('bolt'),
+            h('span', 'Alle frei üben', h('small', `${all.total} Karten`))))
+      );
+    }
     for (const deck of pkg.decks) {
       const c = deckCounts(deck, progress, today);
       const todo = c.due + c.newToday;

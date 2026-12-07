@@ -458,6 +458,18 @@ vok = {
       card("unfortunately", "unfortunately", "leider"),
       card("improve", "to improve", "(sich) verbessern")
     ]
+  }, {
+    "id": "unit-2", "title": "Unit 2: School life",
+    "labels": {"front": "Englisch", "back": "Deutsch"},
+    "defaults": {"direction": "front-back", "mode": "type"},
+    "cards": [
+      card("timetable", "the timetable", "der Stundenplan"),
+      card("subject", "the subject", "das Schulfach", accept_back=["das Schulfach", "das Fach"]),
+      card("exam", "the exam", "die Prüfung", accept_back=["die Prüfung", "die Klausur"]),
+      card("break", "the break", "die Pause"),
+      card("homework", "the homework", "die Hausaufgaben", note="*homework* ist im Englischen unzählbar: nie *homeworks*."),
+      card("pass", "to pass an exam", "eine Prüfung bestehen", note="Achtung: *to pass* heißt **bestehen**, nicht „ablegen“.")
+    ]
   }]
 }
 with open(VOK, 'w', encoding='utf-8') as f:

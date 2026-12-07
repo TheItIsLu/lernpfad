@@ -23,7 +23,8 @@ export function input(task, env) {
   inp.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      env.requestCheck();
+      e.stopPropagation(); // sonst überspringt dasselbe Enter gleich die Rückmeldung
+      if (!e.repeat) env.requestCheck();
     }
   });
   const el = h('div.input-row', inp, isNum && a.unit ? h('span.unit', a.unit) : null);

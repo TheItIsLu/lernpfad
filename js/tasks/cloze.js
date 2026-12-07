@@ -37,6 +37,8 @@ export function cloze(task, env) {
       inp.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
+          e.stopPropagation(); // sonst überspringt dasselbe Enter gleich die Rückmeldung
+          if (e.repeat) return;
           const next = controls.slice(gi + 1).find((c) => c && c.tagName === 'INPUT');
           if (next) next.focus();
           else env.requestCheck();
