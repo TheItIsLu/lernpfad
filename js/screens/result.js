@@ -7,7 +7,9 @@ export function renderResult(root, app, r) {
   const pathHash = `#/p/${encodeURIComponent(r.pkg.id)}`;
   app.setAccent(r.pkg.color);
   app.setHeader({ title: r.pkg.title, back: pathHash, icon: r.pkg.icon });
-  const toPath = h('button.btn.ghost.block', { type: 'button', onclick: () => app.backTo(pathHash) }, 'Zum Pfad');
+  const toPath = r.mode === 'cards'
+    ? h('button.btn.ghost.block', { type: 'button', onclick: () => app.backTo(r.deckHash) }, 'Zum Kartenset')
+    : h('button.btn.ghost.block', { type: 'button', onclick: () => app.backTo(pathHash) }, 'Zum Pfad');
   const box = h('div.result');
   const actions = h('div.result-actions');
 
@@ -43,6 +45,16 @@ export function renderResult(root, app, r) {
     } else if (!cp || r.eval.passed) {
       box.append(h('p.result-note', '🎉 Du hast das Ende des Pfads erreicht.'));
     }
+  } else if (r.mode === 'cards') {
+    const again = r.counts?.[1] || 0;
+    box.append(
+      h('div.result-emoji', r.cram ? '⚡' : '🗂️'),
+      h('h1.result-title', r.cram ? 'Freies Üben beendet' : 'Karten-Runde geschafft'),
+      h('p.result-sub', r.deck.title),
+      h('div.result-stats', stat(String(r.total), 'Karten'), stat(`${r.firstGood}/${r.total}`, 'sofort gewusst'), stat(String(again), 'Nochmal'))
+    );
+    if (!r.cram && r.remaining) actions.append(h('button.btn.primary.block.big', { type: 'button', onclick: () => app.startDeck(r.pkg, r.deck, { replace: true }) }, icon('repeat'), `Weiterlernen (${r.remaining})`));
+    else if (!r.cram) box.append(h('p.result-note', '🎉 Für heute ist dieses Set erledigt.'));
   } else if (r.mode === 'review') {
     box.append(
       h('div.result-emoji', '🔁'),

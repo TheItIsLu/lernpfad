@@ -1,0 +1,136 @@
+{
+ "format": "lernpfad",
+ "formatVersion": 1,
+ "id": "englisch-vokabeln-unit-1",
+ "version": 1,
+ "title": "Englisch Vokabeln – Unit 1",
+ "subject": "Englisch",
+ "description": "Beispiel für ein Paket nur aus Karteikarten (ohne Lernpfad).",
+ "icon": "🇬🇧",
+ "color": "#2F9E44",
+ "decks": [
+  {
+   "id": "unit-1",
+   "title": "Unit 1: Growing up",
+   "labels": {
+    "front": "Englisch",
+    "back": "Deutsch"
+   },
+   "defaults": {
+    "direction": "both",
+    "mode": "type"
+   },
+   "cards": [
+    {
+     "id": "give-up",
+     "front": "to give up",
+     "back": "aufgeben",
+     "note": "*Don't give up – you're nearly there!*"
+    },
+    {
+     "id": "look-forward",
+     "front": "to look forward to sth.",
+     "back": "sich auf etw. freuen",
+     "accept": {
+      "front": [
+       "to look forward to sth.",
+       "to look forward to something",
+       "to look forward to"
+      ],
+      "back": [
+       "sich auf etw. freuen",
+       "sich auf etwas freuen",
+       "sich freuen auf"
+      ]
+     },
+     "note": "*I'm looking forward to the holidays.* – Nach *to* folgt die *-ing*-Form."
+    },
+    {
+     "id": "take-care",
+     "front": "to take care of",
+     "back": "sich kümmern um",
+     "accept": {
+      "back": [
+       "sich kümmern um",
+       "aufpassen auf",
+       "sorgen für"
+      ]
+     }
+    },
+    {
+     "id": "reliable",
+     "front": "reliable",
+     "back": "zuverlässig",
+     "hint": "Verwandt mit *to rely on* – sich verlassen auf."
+    },
+    {
+     "id": "succeed",
+     "front": "to succeed",
+     "back": "Erfolg haben",
+     "accept": {
+      "back": [
+       "Erfolg haben",
+       "gelingen",
+       "erfolgreich sein"
+      ]
+     }
+    },
+    {
+     "id": "environment",
+     "front": "the environment",
+     "back": "die Umwelt"
+    },
+    {
+     "id": "decision",
+     "front": "to make a decision",
+     "back": "eine Entscheidung treffen",
+     "accept": {
+      "back": [
+       "eine Entscheidung treffen",
+       "sich entscheiden"
+      ]
+     },
+     "note": "Nicht *to do a decision* – im Englischen heißt es immer *make*."
+    },
+    {
+     "id": "apologise",
+     "front": "to apologise (BE) / to apologize (AE)",
+     "back": "sich entschuldigen",
+     "accept": {
+      "front": [
+       "to apologise",
+       "to apologize"
+      ]
+     }
+    },
+    {
+     "id": "although",
+     "front": "although",
+     "back": "obwohl"
+    },
+    {
+     "id": "able",
+     "front": "to be able to",
+     "back": "(etwas tun) können",
+     "accept": {
+      "back": [
+       "können",
+       "fähig sein",
+       "in der Lage sein"
+      ]
+     }
+    },
+    {
+     "id": "unfortunately",
+     "front": "unfortunately",
+     "back": "leider"
+    },
+    {
+     "id": "improve",
+     "front": "to improve",
+     "back": "(sich) verbessern"
+    }
+   ]
+  }
+ ]
+}

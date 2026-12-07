@@ -6,7 +6,7 @@ export const STAND_FORMAT = 'lernpfad-stand';
 
 /** Fortschritt fürs Exportieren (ohne interne Felder) */
 export function exportableProgress(p) {
-  return { lessons: p?.lessons || {}, review: p?.review || {} };
+  return { lessons: p?.lessons || {}, review: p?.review || {}, cards: p?.cards || {}, deckPrefs: p?.deckPrefs || {} };
 }
 
 export function buildStand(entries, activeDays) {

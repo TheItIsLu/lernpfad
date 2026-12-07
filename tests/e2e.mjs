@@ -541,9 +541,64 @@ try {
   await A.ctx.close();
   await B.ctx.close();
 
+  console.log('Karteikarten');
+  const VOK = JSON.parse(readFileSync(path.join(ROOT, 'beispiel-vokabeln.lernpfad.json'), 'utf8')).decks[0];
+  const D = await newDevice(browser, 'D');
+  const pd = D.page;
+  await pd.goto(url);
+  await pd.click('text=Vokabel-Beispiel laden');
+  await pd.click('.pkg-main');
+  await pd.click('.deck-card');
+  await pd.locator('.deck-screen').waitFor();
+  await pd.click('.segmented button:has-text("Deutsch → Englisch")');
+  await pd.waitForTimeout(150);
+  assert.match(await pd.locator('.deck-actions .btn.primary').innerText(), /Lernen \(12\)/);
+  await pd.click('.deck-actions .btn.primary');
+  await pd.locator('.card-task').waitFor();
+  let sawDiff = false;
+  for (let i = 0; i < 30; i++) {
+    const task = pd.locator('.card-task');
+    if (!(await task.count())) break;
+    const id = await task.getAttribute('data-card');
+    if (process.env.DEBUG) console.log('    Karte', i, id, await task.getAttribute('data-dir'));
+    const card = VOK.cards.find((x) => x.id === id);
+    const answer = card.accept?.front?.[0] || card.front;
+    const wrongOnPurpose = id === 'give-up' && !sawDiff;
+    await pd.fill('.card-input', wrongOnPurpose ? 'give up' : answer);
+    await pd.click('.check-btn');
+    await pd.locator('.grade-grid').waitFor();
+    if (wrongOnPurpose) {
+      assert.equal(await pd.locator('.type-diff .d-miss').count(), 3, '„to “ fehlt (3 Zeichen)');
+      assert.equal(await pd.locator('.type-diff .d-bad').count(), 0);
+      assert.match(await pd.locator('.grade-grid .suggested').innerText(), /Schwer/);
+      await pd.click('.grade-grid .g-again');
+      sawDiff = true;
+    } else {
+      assert.match(await pd.locator('.grade-grid .suggested').innerText(), /Gut/);
+      await pd.click('.grade-grid .suggested');
+    }
+    await pd.waitForTimeout(40);
+  }
+  assert.ok(sawDiff);
+  await pd.locator('.result-title:has-text("Karten-Runde geschafft")').waitFor();
+  assert.match(await pd.locator('.result-stats').innerText(), /11\/12/);
+  const progD = (await readDb(pd, 'progress'))[0];
+  assert.equal(Object.keys(progD.cards).filter((k) => k.endsWith('/r')).length, 12);
+  assert.equal(progD.cards['unit-1/give-up/r'].interval, 2, 'nach „Nochmal“ dann „Gut“ → 2 Tage');
+  assert.equal(progD.deckPrefs['unit-1'].direction, 'back-front');
+  await pd.click('button:has-text("Zum Kartenset")');
+  await pd.locator('.deck-screen').waitFor();
+  assert.match(await pd.locator('.deck-actions .btn.primary').innerText(), /Für heute fertig/);
+  step('Karteikarten: Deutsch → Englisch eintippen, „to“ vergessen → nur „to“ rot, Nochmal kommt wieder, Planung gespeichert');
+  const standD = await exportStand(pd);
+  const standDJson = JSON.parse(await readFile(standD.path, 'utf8'));
+  assert.equal(Object.keys(standDJson.packages[0].progress.cards).length, 12);
+  step('Lernstand enthält die Kartenstände');
+  await D.ctx.close();
+
   console.log('Offline + Update-Hinweis');
   const tmp = await mkdtemp(path.join(tmpdir(), 'lernpfad-'));
-  for (const f of ['index.html', 'styles.css', 'sw.js', 'version.js', 'manifest.webmanifest', 'beispiel.lernpfad.json', 'js', 'vendor', 'icons']) await cp(path.join(ROOT, f), path.join(tmp, f), { recursive: true });
+  for (const f of ['index.html', 'styles.css', 'sw.js', 'version.js', 'manifest.webmanifest', 'beispiel.lernpfad.json', 'beispiel-vokabeln.lernpfad.json', 'js', 'vendor', 'icons']) await cp(path.join(ROOT, f), path.join(tmp, f), { recursive: true });
   const s2 = await serve(tmp);
   const C = await newDevice(browser, 'C');
   const pc = C.page;

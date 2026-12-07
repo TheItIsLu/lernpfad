@@ -74,6 +74,7 @@ async function importPackage(pkg) {
 async function importStand(stand) {
   let lessons = 0;
   let reviews = 0;
+  let cards = 0;
   const added = [];
   const updated = [];
   for (const entry of stand.packages) {
@@ -90,6 +91,7 @@ async function importStand(stand) {
     const merged = mergeProgress(local, theirs);
     lessons += merged.lessonsTaken;
     reviews += merged.reviewTaken;
+    cards += merged.cardsTaken || 0;
     await db.savePackageAndProgress(finalPkg, merged.progress, { isNew: !existing });
   }
   const daysBefore = store.activeDays.length;
@@ -97,7 +99,11 @@ async function importStand(stand) {
   const newDays = store.activeDays.length - daysBefore;
 
   const parts = [];
-  if (lessons || reviews) parts.push(`${plural(lessons, 'Lektion', 'Lektionen')} und ${plural(reviews, 'Wiederholungsstand', 'Wiederholungsstände')} übernommen.`);
+  if (lessons || reviews || cards) {
+    const bits = [plural(lessons, 'Lektion', 'Lektionen'), plural(reviews, 'Wiederholungsstand', 'Wiederholungsstände')];
+    if (cards) bits.push(plural(cards, 'Kartenstand', 'Kartenstände'));
+    parts.push(`${bits.slice(0, -1).join(', ')} und ${bits[bits.length - 1]} übernommen.`);
+  }
   else parts.push('Kein neuerer Fortschritt gefunden – hier war schon alles auf dem neuesten Stand.');
   if (added.length) parts.push(`Neu hinzugefügt: ${added.join(', ')}.`);
   if (updated.length) parts.push(`Aktualisiert: ${updated.join(', ')}.`);

@@ -14,7 +14,7 @@ test('Service Worker cached jede App-Datei (sonst fehlt sie offline)', () => {
   const sw = readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const listed = new Set([...sw.matchAll(/'\.\/([^']+)'/g)].map((m) => m[1]));
   const needed = [
-    'index.html', 'styles.css', 'version.js', 'manifest.webmanifest', 'beispiel.lernpfad.json',
+    'index.html', 'styles.css', 'version.js', 'manifest.webmanifest', 'beispiel.lernpfad.json', 'beispiel-vokabeln.lernpfad.json',
     ...walk('js'), ...walk('icons'),
     ...walk('vendor').filter((f) => !/LICENSE/.test(f)),
   ];

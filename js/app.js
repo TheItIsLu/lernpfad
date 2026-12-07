@@ -12,6 +12,9 @@ import { renderPath, quickRefs, reviewRefs } from './screens/path.js';
 import { renderLesson } from './screens/lesson.js';
 import { renderResult } from './screens/result.js';
 import { renderSettings } from './screens/settings.js';
+import { renderDeck } from './screens/deck.js';
+import { renderCardSession } from './cardsession.js';
+import { buildDeckSession, rateCard, deckCounts } from './cards.js';
 
 const main = document.getElementById('main');
 const appbar = document.getElementById('appbar');
@@ -94,7 +97,44 @@ const app = {
     if (!refs.length) return toast('Noch keine Aufgaben freigeschaltet');
     beginSession({ mode: 'quick', pkg, refs, progress }, replace);
   },
+
+  startDeck(pkg, deck, opts = {}) {
+    return beginDeck(pkg, deck, opts);
+  },
 };
+
+async function beginDeck(pkg, deck, { cram = false, replace = false } = {}) {
+  const progress = await db.getProgress(pkg.id);
+  const items = buildDeckSession(deck, progress, todayStr(), { cram });
+  if (!items.length) return toast('Gerade ist keine Karte fällig');
+  const { prefs } = deckCounts(deck, progress, todayStr());
+  const hash = `#/p/${enc(pkg.id)}/d/${enc(deck.id)}/s`;
+  store.session = { kind: 'cards', active: true, pkg, deck, items, mode: prefs.mode, cram, progress, hash };
+  app.go(hash, { replace });
+}
+
+function cardHooks(s) {
+  const deckHash = `#/p/${enc(s.pkg.id)}/d/${enc(s.deck.id)}`;
+  const today = todayStr();
+  return {
+    onGrade(item, grade) {
+      s.progress.cards[item.key] = rateCard(s.progress.cards[item.key], grade, today, nowIso());
+      db.putProgress(s.progress).catch((e) => toast(`Speichern fehlgeschlagen: ${e.message || e}`));
+    },
+    async onFinish(stats) {
+      if (!s.cram) await markActiveToday();
+      await db.putProgress(s.progress);
+      const c = deckCounts(s.deck, s.progress, today);
+      store.session = null;
+      store.result = { mode: 'cards', pkg: s.pkg, deck: s.deck, cram: s.cram, ...stats, remaining: c.due + c.newToday, deckHash };
+      app.go(`#/p/${enc(s.pkg.id)}/r`, { replace: true });
+    },
+    onAbort() {
+      store.session = null;
+      app.backTo(deckHash);
+    },
+  };
+}
 
 function beginSession({ mode, pkg, lesson, refs, progress }, replace) {
   const s = createSession({ mode, pkg, lesson, refs });
@@ -167,7 +207,15 @@ const routes = [
   [/^#\/p\/([^/]+)\/l\/([^/]+)$/, (root, m) => renderLesson(root, app, dec(m[1]), dec(m[2]))],
   [/^#\/p\/([^/]+)\/s$/, (root, m) => renderSessionRoute(root, dec(m[1]))],
   [/^#\/p\/([^/]+)\/r$/, (root, m) => renderResultRoute(root, dec(m[1]))],
+  [/^#\/p\/([^/]+)\/d\/([^/]+)$/, (root, m) => renderDeck(root, app, dec(m[1]), dec(m[2]))],
+  [/^#\/p\/([^/]+)\/d\/([^/]+)\/s$/, (root, m) => renderCardSessionRoute(root, dec(m[1]))],
 ];
+
+function renderCardSessionRoute(root, pid) {
+  const s = store.session;
+  if (!s || s.kind !== 'cards' || s.pkg.id !== pid || !s.active) return app.go(`#/p/${enc(pid)}`, { replace: true });
+  sessionView = renderCardSession(root, s, cardHooks(s));
+}
 
 function renderSessionRoute(root, pid) {
   const s = store.session;
@@ -184,7 +232,7 @@ function renderResultRoute(root, pid) {
 async function route(fromPop, { keepScroll } = {}) {
   const hash = location.hash || '#/';
   const s = store.session;
-  const sessionHash = s ? `#/p/${enc(s.pkg.id)}/s` : null;
+  const sessionHash = s ? s.hash || `#/p/${enc(s.pkg.id)}/s` : null;
 
   // Zurück-Taste während einer Runde: erst nachfragen
   if (fromPop && s?.active && currentHash === sessionHash && hash !== sessionHash) {

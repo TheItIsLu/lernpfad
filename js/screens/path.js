@@ -5,6 +5,7 @@ import { lessonStates, overallProgress, buildTaskIndex, flattenLessons, isCheckp
 import { dueTaskIds, todayStr, MAX_REVIEW } from '../review.js';
 import { shuffle } from '../check.js';
 import { store, loadPackage } from '../store.js';
+import { deckCounts } from '../cards.js';
 
 const OFFSETS = [0, 0.75, 1.15, 0.75, 0, -0.75, -1.15, -0.75];
 export const QUICK_COUNT = 15;
@@ -43,11 +44,30 @@ export async function renderPath(root, app, pid) {
     h('div.path-actions', reviewBtn, quickBtn)
   );
   if (pkg.description) top.prepend(h('p.path-desc', pkg.description));
+  const hasLessons = prog.total > 0;
+  if (!hasLessons) top.replaceChildren(...(pkg.description ? [h('p.path-desc', pkg.description)] : []));
+
+  // Karteikarten-Sets
+  let decksSection = null;
+  if (pkg.decks?.length) {
+    const today = todayStr();
+    decksSection = h('section.decks', h('h2.unit-head.decks-head', h('small', 'Karteikarten'), pkg.decks.length === 1 ? 'Kartenset' : 'Kartensets'));
+    for (const deck of pkg.decks) {
+      const c = deckCounts(deck, progress, today);
+      const todo = c.due + c.newToday;
+      decksSection.append(
+        h('button.deck-card', { type: 'button', onclick: () => app.go(`#/p/${encodeURIComponent(pkg.id)}/d/${encodeURIComponent(deck.id)}`) },
+          h('span.deck-icon', { 'aria-hidden': 'true' }, '🗂️'),
+          h('span.deck-info', h('span.deck-title', deck.title), h('span.deck-sub', `${deck.cards.length} Karten · ${c.learned}/${c.total} gelernt`)),
+          h('span.deck-todo', { class: todo ? 'has' : null }, todo ? `${todo}` : '✓'))
+      );
+    }
+  }
 
   const path = h('div.path');
   let n = 0;
   let currentNode = null;
-  pkg.units.forEach((unit, ui) => {
+  (pkg.units || []).forEach((unit, ui) => {
     path.append(h('h2.unit-head', h('small', `Einheit ${ui + 1}`), unit.title));
     const col = h('div.unit-nodes');
     for (const lesson of unit.lessons) {
@@ -86,7 +106,7 @@ export async function renderPath(root, app, pid) {
     path.append(col);
   });
 
-  const screen = h('div.screen.path-screen', top, path);
+  const screen = h('div.screen.path-screen', top.childNodes.length ? top : null, decksSection, hasLessons ? path : null);
   root.replaceChildren(screen);
 
   // 3D-Gans (nur mit eingeschalteter Erklär-Gans): steht an der aktuellen Lektion, läuft nach Fortschritt weiter

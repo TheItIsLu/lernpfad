@@ -401,7 +401,66 @@ $$\frac{N_0}{2} = N_0 \cdot e^{-\lambda T_{1/2}} \;\Longrightarrow\; \ln\tfrac{1
   ]
 }
 
+pkg["decks"] = [{
+  "id": "fachbegriffe", "title": "Fachbegriffe Wachstum",
+  "description": "Die wichtigsten Begriffe aus dem Pfad – zum schnellen Wiederholen.",
+  "labels": {"front": "Begriff", "back": "Bedeutung"},
+  "defaults": {"direction": "front-back", "mode": "flip"},
+  "cards": [
+    {"id": "wachstumsfaktor", "front": "Wachstumsfaktor $b$", "back": "Faktor, mit dem der Bestand pro Zeitschritt multipliziert wird; $b = 1 + \\frac{p}{100}$"},
+    {"id": "anfangswert", "front": "Anfangswert $a$", "back": "Bestand zum Zeitpunkt $x = 0$, also $f(0) = a$"},
+    {"id": "verdopplungszeit", "front": "Verdopplungszeit $T_2$", "back": "Zeit, nach der sich ein exponentiell wachsender Bestand verdoppelt hat"},
+    {"id": "halbwertszeit", "front": "Halbwertszeit $T_{1/2}$", "back": "Zeit, nach der sich ein exponentiell abnehmender Bestand halbiert hat"},
+    {"id": "exp-abnahme", "front": "exponentielle Abnahme", "back": "Wachstumsfaktor $0 < b < 1$: pro Schritt bleibt derselbe Anteil übrig", "note": "Beispiel: $b = 0{,}9$ heißt −10 % pro Schritt."}
+  ]
+}]
+
 with open(OUT, 'w', encoding='utf-8') as f:
     json.dump(pkg, f, ensure_ascii=False, indent=1)
     f.write('\n')
 print('geschrieben:', os.path.normpath(OUT), os.path.getsize(OUT), 'Bytes')
+
+# ---------- Zweites Beispiel: nur Karteikarten (Vokabeln)
+VOK = os.path.join(HERE, '..', 'beispiel-vokabeln.lernpfad.json')
+def card(cid, front, back, accept_back=None, accept_front=None, note=None, hint=None):
+    c = {"id": cid, "front": front, "back": back}
+    acc = {}
+    if accept_front: acc["front"] = accept_front
+    if accept_back: acc["back"] = accept_back
+    if acc: c["accept"] = acc
+    if note: c["note"] = note
+    if hint: c["hint"] = hint
+    return c
+vok = {
+  "format": "lernpfad", "formatVersion": 1, "id": "englisch-vokabeln-unit-1", "version": 1,
+  "title": "Englisch Vokabeln – Unit 1", "subject": "Englisch",
+  "description": "Beispiel für ein Paket nur aus Karteikarten (ohne Lernpfad).",
+  "icon": "🇬🇧", "color": "#2F9E44",
+  "decks": [{
+    "id": "unit-1", "title": "Unit 1: Growing up",
+    "labels": {"front": "Englisch", "back": "Deutsch"},
+    "defaults": {"direction": "both", "mode": "type"},
+    "cards": [
+      card("give-up", "to give up", "aufgeben", note="*Don't give up – you're nearly there!*"),
+      card("look-forward", "to look forward to sth.", "sich auf etw. freuen",
+           accept_back=["sich auf etw. freuen", "sich auf etwas freuen", "sich freuen auf"],
+           accept_front=["to look forward to sth.", "to look forward to something", "to look forward to"],
+           note="*I'm looking forward to the holidays.* – Nach *to* folgt die *-ing*-Form."),
+      card("take-care", "to take care of", "sich kümmern um", accept_back=["sich kümmern um", "aufpassen auf", "sorgen für"]),
+      card("reliable", "reliable", "zuverlässig", hint="Verwandt mit *to rely on* – sich verlassen auf."),
+      card("succeed", "to succeed", "Erfolg haben", accept_back=["Erfolg haben", "gelingen", "erfolgreich sein"]),
+      card("environment", "the environment", "die Umwelt"),
+      card("decision", "to make a decision", "eine Entscheidung treffen", accept_back=["eine Entscheidung treffen", "sich entscheiden"],
+           note="Nicht *to do a decision* – im Englischen heißt es immer *make*."),
+      card("apologise", "to apologise (BE) / to apologize (AE)", "sich entschuldigen", accept_front=["to apologise", "to apologize"]),
+      card("although", "although", "obwohl"),
+      card("able", "to be able to", "(etwas tun) können", accept_back=["können", "fähig sein", "in der Lage sein"]),
+      card("unfortunately", "unfortunately", "leider"),
+      card("improve", "to improve", "(sich) verbessern")
+    ]
+  }]
+}
+with open(VOK, 'w', encoding='utf-8') as f:
+    json.dump(vok, f, ensure_ascii=False, indent=1)
+    f.write('\n')
+print('geschrieben:', os.path.normpath(VOK))

@@ -77,12 +77,14 @@ export async function getProgress(packageId) {
   const out = p || emptyProgress(packageId);
   out.lessons ||= {};
   out.review ||= {};
+  out.cards ||= {};
+  out.deckPrefs ||= {};
   return out;
 }
 
 export const getAllProgress = () => run(['progress'], 'readonly', (tx) => wrap(tx.objectStore('progress').getAll()));
 export const putProgress = (p) => run(['progress'], 'readwrite', (tx) => void tx.objectStore('progress').put(p));
-export const resetProgress = (packageId) => putProgress({ packageId, lessons: {}, review: {} });
+export const resetProgress = (packageId) => putProgress({ packageId, lessons: {}, review: {}, cards: {}, deckPrefs: {} });
 
 // ---------------------------------------------------------------- Meta
 

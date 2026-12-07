@@ -566,5 +566,48 @@
     }
    ]
   }
+ ],
+ "decks": [
+  {
+   "id": "fachbegriffe",
+   "title": "Fachbegriffe Wachstum",
+   "description": "Die wichtigsten Begriffe aus dem Pfad – zum schnellen Wiederholen.",
+   "labels": {
+    "front": "Begriff",
+    "back": "Bedeutung"
+   },
+   "defaults": {
+    "direction": "front-back",
+    "mode": "flip"
+   },
+   "cards": [
+    {
+     "id": "wachstumsfaktor",
+     "front": "Wachstumsfaktor $b$",
+     "back": "Faktor, mit dem der Bestand pro Zeitschritt multipliziert wird; $b = 1 + \\frac{p}{100}$"
+    },
+    {
+     "id": "anfangswert",
+     "front": "Anfangswert $a$",
+     "back": "Bestand zum Zeitpunkt $x = 0$, also $f(0) = a$"
+    },
+    {
+     "id": "verdopplungszeit",
+     "front": "Verdopplungszeit $T_2$",
+     "back": "Zeit, nach der sich ein exponentiell wachsender Bestand verdoppelt hat"
+    },
+    {
+     "id": "halbwertszeit",
+     "front": "Halbwertszeit $T_{1/2}$",
+     "back": "Zeit, nach der sich ein exponentiell abnehmender Bestand halbiert hat"
+    },
+    {
+     "id": "exp-abnahme",
+     "front": "exponentielle Abnahme",
+     "back": "Wachstumsfaktor $0 < b < 1$: pro Schritt bleibt derselbe Anteil übrig",
+     "note": "Beispiel: $b = 0{,}9$ heißt −10 % pro Schritt."
+    }
+   ]
+  }
  ]
 }

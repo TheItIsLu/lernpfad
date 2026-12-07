@@ -10,6 +10,9 @@ Zusammenfassungen, interaktiven Aufgaben, Checkpoints, Wiederholung (Leitner-Sys
 - Lernstand per Datei zwischen Handy und Tablet übertragen (wird zusammengeführt, nie überschrieben)
 - **Quellen:** Verweise auf Buch, Arbeitsheft oder Lernzettel – mit markiertem Originaltext und Seitenfoto
 - **Erklär-Gans:** optional erklärt eine Gans in Sprechblasen die Themen in einfachen Worten
+- **Karteikarten wie bei Anki:** Kartensets im Lernpfad oder als eigenes Paket (z. B. Vokabeln)
+  - Richtung und Abfrage (umdrehen oder eintippen mit Zeichenvergleich) pro Set einstellbar
+  - Planung mit Nochmal / Schwer / Gut / Einfach
 
 ---
 
@@ -232,6 +235,34 @@ Auf dem Lernpfad steht bei eingeschalteter Gans außerdem eine **3D-Gans** (thre
 - Ohne WebGL steht dort die 2D-Gans.
 - Bei „Bewegung reduzieren“ springt sie ohne Laufanimation an ihren Platz.
 
+## Karteikarten
+
+Kartensets (`decks`) stehen im Lernpfad oben unter „Karteikarten“. Ein Paket darf auch **nur** aus Kartensets bestehen, z. B. für Vokabeln.
+
+**Pro Set einstellbar:**
+- Richtung: Vorderseite → Rückseite, umgekehrt oder beide. Jede Richtung wird getrennt geplant, wie die Rückwärtskarten bei Anki.
+- Antwort: **Umdrehen** oder **Eintippen**.
+- Neue Karten pro Tag (Standard 20).
+
+Die Einstellungen gelten pro Gerät und wandern mit dem Lernstand mit.
+
+**Eintippen:**
+- Die App vergleicht Zeichen für Zeichen (längste gemeinsame Teilfolge, Groß/klein egal).
+- Passendes wird grün, Fehlendes rot unterstrichen, Überzähliges rot durchgestrichen. Vergisst man bei „to give up“ das „to“, ist nur „to“ rot.
+- Teile in Klammern sind optional; Alternativen kommen über `accept`.
+- Karten mit Formeln oder Bildern auf der Antwortseite werden umgedreht statt eingetippt.
+
+**Bewerten:**
+- Nach dem Umdrehen oder Prüfen bewertest du mit Nochmal / Schwer / Gut / Einfach. Unter den Knöpfen steht, wann die Karte wiederkommt.
+- Beim Eintippen ist die passende Bewertung vorausgewählt: richtig → Gut, fast richtig → Schwer, sonst Nochmal.
+- „Nochmal“ bringt die Karte drei Karten später erneut.
+- Die Abstände wachsen wie bei Anki (vereinfachtes SM-2 mit Leichtigkeitsfaktor). Für neue Karten gilt: Schwer = 1 Tag, Gut = 2 Tage, Einfach = 4 Tage.
+
+**Außerdem:**
+- „Freies Üben“ geht alle Karten durch, ohne die Planung zu verändern.
+- „Alle Karten“ zeigt die Liste mit Status.
+- Tastatur am PC: Leertaste oder Enter zeigt die Antwort, 1–4 bewertet, Enter übernimmt den Vorschlag.
+
 ## Logik im Detail
 
 ### Freischaltung
@@ -363,6 +394,34 @@ Diese Felder sind optional und abwärtskompatibel; `formatVersion` bleibt 1.
 Der Validator prüft:
 - ob verwiesene Quellen und Bilder existieren,
 - ob die Rahmen innerhalb des Bildes liegen.
+
+#### Erweiterung: Kartensets (`decks`)
+
+```json
+"decks": [{
+  "id": "unit-1", "title": "Unit 1: Growing up",
+  "labels": { "front": "Englisch", "back": "Deutsch" },
+  "defaults": { "direction": "both", "mode": "type" },
+  "cards": [
+    { "id": "give-up", "front": "to give up", "back": "aufgeben", "note": "*Don't give up!*" },
+    { "id": "take-care", "front": "to take care of", "back": "sich kümmern um",
+      "accept": { "back": ["sich kümmern um", "sorgen für"] } }
+  ]
+}]
+```
+
+- **Pflicht:** `id`, `title` und `cards` (mindestens 1). Jede Karte braucht `id`, `front` und `back` (Markdown).
+- **Optional am Set:**
+  - `description`
+  - `labels`: Namen der Seiten
+  - `defaults.direction`: `front-back`, `back-front` oder `both`
+  - `defaults.mode`: `flip` oder `type`
+- **Optional an der Karte:**
+  - `accept`: erlaubte Eingaben je Seite
+  - `note`: z. B. ein Beispielsatz, wird nach der Antwort gezeigt
+  - `hint`
+- **`units` entfällt**, wenn das Paket Kartensets enthält und keine Lektionen haben soll.
+- **Im Lernstand** stehen die Kartenstände unter `progress.cards`, Schlüssel `"<set-id>/<karten-id>/<f|r>"`, mit `due`, `interval`, `ease`, `reps`, `lapses`, `introduced` und `updatedAt`. Die Set-Einstellungen stehen unter `progress.deckPrefs`. Beim Zusammenführen gewinnt jeweils der neuere `updatedAt`.
 
 ### Lernstand (`"format": "lernpfad-stand"`, `formatVersion` 1)
 

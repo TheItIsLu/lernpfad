@@ -1,15 +1,16 @@
 // Fortschritt: Freischaltung, Sterne, Streak, Zusammenführen (reines JS)
 
 import { addDays } from './review.js';
+import { mergeCardMaps } from './cards.js';
 
 export function emptyProgress(packageId) {
-  return { packageId, lessons: {}, review: {} };
+  return { packageId, lessons: {}, review: {}, cards: {}, deckPrefs: {} };
 }
 
 /** Alle Lektionen in Pfad-Reihenfolge */
 export function flattenLessons(pkg) {
   const out = [];
-  pkg.units.forEach((unit, ui) =>
+  (pkg.units || []).forEach((unit, ui) =>
     unit.lessons.forEach((lesson) => out.push({ lesson, unit, unitIndex: ui, index: out.length }))
   );
   return out;
@@ -134,16 +135,26 @@ export function mergeProgress(local, incoming) {
       reviewTaken++;
     }
   }
-  return { progress: out, lessonsTaken, reviewTaken };
+  // Karteikarten + Set-Einstellungen: neuerer Stand gewinnt
+  const cards = mergeCardMaps(local?.cards, incoming?.cards);
+  out.cards = cards.map;
+  out.deckPrefs = mergeCardMaps(local?.deckPrefs, incoming?.deckPrefs).map;
+  return { progress: out, lessonsTaken, reviewTaken, cardsTaken: cards.taken };
 }
 
 /** Nur Fortschritt zu IDs behalten, die es im Paket gibt */
 export function pruneProgress(progress, pkg) {
   const lessonIds = new Set(flattenLessons(pkg).map((x) => x.lesson.id));
   const taskIds = new Set(buildTaskIndex(pkg).keys());
-  const out = { packageId: pkg.id, lessons: {}, review: {} };
+  const out = { packageId: pkg.id, lessons: {}, review: {}, cards: {}, deckPrefs: {} };
   for (const [id, e] of Object.entries(progress?.lessons || {})) if (lessonIds.has(id)) out.lessons[id] = e;
   for (const [id, e] of Object.entries(progress?.review || {})) if (taskIds.has(id)) out.review[id] = e;
+  const decks = new Map((pkg.decks || []).map((d) => [d.id, new Set(d.cards.map((c) => c.id))]));
+  for (const [key, e] of Object.entries(progress?.cards || {})) {
+    const [deckId, cardId, dir] = key.split('/');
+    if (decks.get(deckId)?.has(cardId) && (dir === 'f' || dir === 'r')) out.cards[key] = e;
+  }
+  for (const [id, e] of Object.entries(progress?.deckPrefs || {})) if (decks.has(id)) out.deckPrefs[id] = e;
   return out;
 }
 

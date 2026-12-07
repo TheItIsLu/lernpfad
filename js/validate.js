@@ -13,7 +13,9 @@ const ASSET_ID = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/;
 
-const ROOT_KEYS = ['format', 'formatVersion', 'id', 'version', 'title', 'subject', 'description', 'icon', 'color', 'assets', 'sources', 'units'];
+const ROOT_KEYS = ['format', 'formatVersion', 'id', 'version', 'title', 'subject', 'description', 'icon', 'color', 'assets', 'sources', 'units', 'decks'];
+export const DECK_DIRECTIONS = ['front-back', 'back-front', 'both'];
+export const DECK_MODES = ['flip', 'type'];
 export const SOURCE_KINDS = ['buch', 'arbeitsheft', 'lernzettel', 'mitschrift', 'tafelbild', 'folie', 'sonstiges'];
 const UNIT_KEYS = ['id', 'title', 'lessons'];
 const LESSON_KEYS = ['id', 'kind', 'title', 'summary', 'keyPoints', 'tasks', 'passPercent'];
@@ -492,7 +494,10 @@ export function validatePackage(pkg, opts = {}, r = new Report(), base = '') {
   checkAssets(ar, ctx, pkg.assets);
   checkSources(r, ctx, pkg, P);
 
-  const units = reqArray(r, pkg, 'units', base, 1, null, ['Einheit', 'Einheiten']);
+  const hasDecks = Array.isArray(pkg.decks) && pkg.decks.length > 0;
+  // Ein Paket darf auch nur aus Kartensets bestehen
+  const units = hasDecks && !('units' in pkg) ? undefined : reqArray(r, pkg, 'units', base, hasDecks ? 0 : 1, null, ['Einheit', 'Einheiten']);
+  checkDecks(r, ctx, pkg, P);
   if (units) {
     units.forEach((u, ui) => {
       const up = idx(P('units'), ui);
@@ -548,6 +553,73 @@ export function validatePackage(pkg, opts = {}, r = new Report(), base = '') {
     if (!ctx.usedSources.has(id)) r.warn(P(`sources.${id}`), 'wird nirgends verwendet (Verweis: [Titel](quelle:' + id + '))');
   }
   return r;
+}
+
+// ---------------------------------------------------------------- Kartensets (Karteikarten)
+
+function checkDecks(r, ctx, pkg, P) {
+  if (!('decks' in pkg)) return;
+  const decks = pkg.decks;
+  if (!Array.isArray(decks)) return r.err(P('decks'), `muss eine Liste von Kartensets sein, ist ${typeName(decks)}`);
+  if (!decks.length && !('units' in pkg)) r.err(P('decks'), 'braucht mindestens 1 Kartenset (oder "units")');
+  const deckIds = new Map();
+  decks.forEach((d, di) => {
+    const dp = idx(P('decks'), di);
+    if (!isObj(d)) return r.err(dp, `Kartenset muss ein Objekt sein, ist ${typeName(d)}`);
+    checkKnown(r, d, ['id', 'title', 'description', 'labels', 'defaults', 'cards'], dp);
+    checkId(r, d.id, join(dp, 'id'), deckIds, 'Kartenset');
+    reqString(r, d, 'title', dp);
+    optString(r, d, 'description', dp);
+    if ('labels' in d) {
+      if (!isObj(d.labels)) r.err(join(dp, 'labels'), `muss ein Objekt { "front", "back" } sein, ist ${typeName(d.labels)}`);
+      else {
+        checkKnown(r, d.labels, ['front', 'back'], join(dp, 'labels'));
+        optString(r, d.labels, 'front', join(dp, 'labels'));
+        optString(r, d.labels, 'back', join(dp, 'labels'));
+      }
+    }
+    if ('defaults' in d) {
+      const fp = join(dp, 'defaults');
+      if (!isObj(d.defaults)) r.err(fp, `muss ein Objekt sein, ist ${typeName(d.defaults)}`);
+      else {
+        checkKnown(r, d.defaults, ['direction', 'mode'], fp);
+        if ('direction' in d.defaults && !DECK_DIRECTIONS.includes(d.defaults.direction)) r.err(join(fp, 'direction'), `muss ${DECK_DIRECTIONS.join(', ')} sein, ist ${JSON.stringify(d.defaults.direction)}`);
+        if ('mode' in d.defaults && !DECK_MODES.includes(d.defaults.mode)) r.err(join(fp, 'mode'), `muss ${DECK_MODES.join(', ')} sein, ist ${JSON.stringify(d.defaults.mode)}`);
+      }
+    }
+    const cards = reqArray(r, d, 'cards', dp, 1, null, ['Karte', 'Karten']);
+    if (!cards) return;
+    const cardIds = new Map();
+    const fronts = new Map();
+    cards.forEach((c, ci) => {
+      const cp = idx(join(dp, 'cards'), ci);
+      if (!isObj(c)) return r.err(cp, `Karte muss ein Objekt sein, ist ${typeName(c)}`);
+      checkKnown(r, c, ['id', 'front', 'back', 'accept', 'note', 'hint'], cp);
+      checkId(r, c.id, join(cp, 'id'), cardIds, 'Karten');
+      const front = mdString(r, ctx, c, 'front', cp, true);
+      mdString(r, ctx, c, 'back', cp, true);
+      mdString(r, ctx, c, 'note', cp, false);
+      mdString(r, ctx, c, 'hint', cp, false);
+      if (typeof front === 'string') {
+        const k = normalizeText(front);
+        if (fronts.has(k)) r.warn(join(cp, 'front'), `gleiche Vorderseite wie [${fronts.get(k)}]`);
+        else fronts.set(k, ci);
+      }
+      if ('accept' in c) {
+        const ap = join(cp, 'accept');
+        if (!isObj(c.accept)) r.err(ap, `muss ein Objekt { "front": [...], "back": [...] } sein, ist ${typeName(c.accept)}`);
+        else {
+          checkKnown(r, c.accept, ['front', 'back'], ap);
+          for (const side of ['front', 'back']) {
+            if (!(side in c.accept)) continue;
+            const list = c.accept[side];
+            if (!Array.isArray(list) || !list.length) r.err(join(ap, side), 'muss eine nicht-leere Liste von Texten sein');
+            else list.forEach((v, i) => checkString(r, v, idx(join(ap, side), i)));
+          }
+        }
+      }
+    });
+  });
 }
 
 // ---------------------------------------------------------------- Quellen
@@ -626,7 +698,8 @@ export function validateProgress(prog, pkg, r, path) {
     r.err(path, `muss ein Objekt sein, ist ${typeName(prog)}`);
     return;
   }
-  checkKnown(r, prog, ['packageId', 'lessons', 'review'], path);
+  checkKnown(r, prog, ['packageId', 'lessons', 'review', 'cards', 'deckPrefs'], path);
+  validateCardProgress(prog, pkg, r, path);
   if ('packageId' in prog && isObj(pkg) && prog.packageId !== pkg.id) {
     r.warn(join(path, 'packageId'), `passt nicht zur Paket-ID ${quote(pkg.id)} – wird ignoriert`);
   }
@@ -673,6 +746,47 @@ export function validateProgress(prog, pkg, r, path) {
         if (!isValidDate(e.due)) r.err(join(ep, 'due'), `muss ein Datum JJJJ-MM-TT sein, ist ${JSON.stringify(e.due)}`);
         if ('mastered' in e && typeof e.mastered !== 'boolean') r.err(join(ep, 'mastered'), 'muss true oder false sein');
       }
+      checkIsoField(r, e, 'updatedAt', ep);
+    }
+  }
+}
+
+function validateCardProgress(prog, pkg, r, path) {
+  const decks = new Map((isObj(pkg) && Array.isArray(pkg.decks) ? pkg.decks : []).filter(isObj).map((d) => [d.id, new Set((Array.isArray(d.cards) ? d.cards : []).filter(isObj).map((c) => c.id))]));
+  if ('cards' in prog) {
+    const p = join(path, 'cards');
+    if (!isObj(prog.cards)) r.err(p, `muss ein Objekt sein, ist ${typeName(prog.cards)}`);
+    else for (const [key, e] of Object.entries(prog.cards)) {
+      const ep = join(p, key);
+      const [deckId, cardId, dir] = key.split('/');
+      if (!decks.get(deckId)?.has(cardId) || !['f', 'r'].includes(dir)) r.warn(ep, 'Karte gibt es im Paket nicht – wird ignoriert');
+      if (!isObj(e)) {
+        r.err(ep, `muss ein Objekt sein, ist ${typeName(e)}`);
+        continue;
+      }
+      checkKnown(r, e, ['due', 'interval', 'ease', 'reps', 'lapses', 'introduced', 'updatedAt'], ep);
+      if (!isValidDate(e.due)) r.err(join(ep, 'due'), `muss ein Datum JJJJ-MM-TT sein, ist ${JSON.stringify(e.due)}`);
+      if (!(typeof e.interval === 'number' && e.interval >= 0)) r.err(join(ep, 'interval'), 'muss eine Zahl ≥ 0 sein');
+      if (!(typeof e.ease === 'number' && e.ease >= 1 && e.ease <= 5)) r.err(join(ep, 'ease'), 'muss eine Zahl von 1 bis 5 sein');
+      for (const k of ['reps', 'lapses']) if (k in e && !(isInt(e[k]) && e[k] >= 0)) r.err(join(ep, k), 'muss eine ganze Zahl ≥ 0 sein');
+      if ('introduced' in e && !isValidDate(e.introduced)) r.err(join(ep, 'introduced'), 'muss ein Datum JJJJ-MM-TT sein');
+      checkIsoField(r, e, 'updatedAt', ep);
+    }
+  }
+  if ('deckPrefs' in prog) {
+    const p = join(path, 'deckPrefs');
+    if (!isObj(prog.deckPrefs)) r.err(p, `muss ein Objekt sein, ist ${typeName(prog.deckPrefs)}`);
+    else for (const [id, e] of Object.entries(prog.deckPrefs)) {
+      const ep = join(p, id);
+      if (!decks.has(id)) r.warn(ep, 'Kartenset gibt es im Paket nicht – wird ignoriert');
+      if (!isObj(e)) {
+        r.err(ep, `muss ein Objekt sein, ist ${typeName(e)}`);
+        continue;
+      }
+      checkKnown(r, e, ['direction', 'mode', 'newPerDay', 'updatedAt'], ep);
+      if ('direction' in e && !DECK_DIRECTIONS.includes(e.direction)) r.err(join(ep, 'direction'), `muss ${DECK_DIRECTIONS.join(', ')} sein`);
+      if ('mode' in e && !DECK_MODES.includes(e.mode)) r.err(join(ep, 'mode'), `muss ${DECK_MODES.join(', ')} sein`);
+      if ('newPerDay' in e && !(isInt(e.newPerDay) && e.newPerDay >= 0 && e.newPerDay <= 9999)) r.err(join(ep, 'newPerDay'), 'muss eine ganze Zahl ≥ 0 sein');
       checkIsoField(r, e, 'updatedAt', ep);
     }
   }

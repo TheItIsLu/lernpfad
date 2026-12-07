@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { validatePackage, validateStand, validateAny, parseJsonText, formatIssue } from '../js/validate.js';
 import { buildStand } from '../js/transfer.js';
 import { example, clone, lines } from './helpers.js';
+import { readFileSync } from 'node:fs';
 
 const errs = (pkg) => lines(validatePackage(pkg).errors);
 const has = (list, re) => assert.ok(list.some((l) => re.test(l)), `erwartet ${re}, bekommen:\n${list.join('\n')}`);
@@ -42,7 +43,7 @@ test('kaputte Varianten werden mit Pfad gemeldet', () => {
     [(p) => (p.version = 1.5), /^version: muss eine ganze Zahl ≥ 1 sein/],
     [(p) => delete p.title, /^title: Pflichtfeld fehlt/],
     [(p) => (p.color = 'blau'), /^color: muss eine Hex-Farbe/],
-    [(p) => (p.units = []), /^units: braucht mindestens 1 Einheit, hat 0/],
+    [(p) => { p.units = []; delete p.decks; }, /^units: braucht mindestens 1 Einheit, hat 0/],
     [(p) => (p.units[0].lessons[1].id = 'linear-oder-exponentiell'), /^units\[0\]\.lessons\[1\]\.id: Lektions-ID „linear-oder-exponentiell“ ist doppelt/],
     [(p) => (p.units[1].lessons[0].tasks[0].id = 'lin-1'), /^units\[1\]\.lessons\[0\]\.tasks\[0\]\.id: Aufgaben-ID „lin-1“ ist doppelt \(schon bei units\[0\]\.lessons\[0\]\.tasks\[0\]\.id\)/],
     [(p) => delete p.units[0].lessons[0].summary, /^units\[0\]\.lessons\[0\]\.summary: Pflichtfeld fehlt/],
@@ -178,4 +179,24 @@ test('Quellen: gültig im Beispiel, Fehler werden mit Pfad gemeldet', () => {
   has(lines(r.warnings), /^sources\.lernzettel-wachstum\.kind: unbekannte Art "tafel"/);
   has(lines(r.warnings), /^sources\.extra: hat weder "text" noch "image"/);
   has(lines(r.warnings), /^sources\.extra: wird nirgends verwendet/);
+});
+
+test('Kartensets: Vokabel-Paket ohne Lektionen ist gültig, Fehler mit Pfad', () => {
+  const vok = JSON.parse(readFileSync(new URL('../beispiel-vokabeln.lernpfad.json', import.meta.url), 'utf8'));
+  const ok = validatePackage(vok);
+  assert.deepEqual(lines(ok.errors), []);
+  assert.deepEqual(lines(ok.warnings), []);
+  const cases = [
+    [(p) => delete p.decks[0].cards[0].back, /^decks\[0\]\.cards\[0\]\.back: Pflichtfeld fehlt/],
+    [(p) => (p.decks[0].cards[1].id = 'give-up'), /^decks\[0\]\.cards\[1\]\.id: Karten-ID „give-up“ ist doppelt/],
+    [(p) => (p.decks[0].defaults.mode = 'quiz'), /^decks\[0\]\.defaults\.mode: muss flip, type sein/],
+    [(p) => (p.decks[0].cards[2].accept = { back: [] }), /^decks\[0\]\.cards\[2\]\.accept\.back: muss eine nicht-leere Liste/],
+    [(p) => (p.decks[0].cards = []), /^decks\[0\]\.cards: braucht mindestens 1 Karte, hat 0/],
+    [(p) => (p.decks = []), /^decks: braucht mindestens 1 Kartenset/],
+  ];
+  for (const [mutate, re] of cases) {
+    const p = JSON.parse(JSON.stringify(vok));
+    mutate(p);
+    has(errs(p), re);
+  }
 });
